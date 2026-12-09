@@ -93,6 +93,18 @@ pub struct AiService {
     client: reqwest::blocking::Client,
 }
 
+/// 写 ai.json 的唯一原语：先建目录，再整份覆盖。
+///
+/// 抽出来是为了让「启动时按环境变量注入 Key」和「设置页保存配置」走同一条写盘路径。
+/// 以前这两处各写了一遍，`persist()` 改成返回 Result 之后，启动那条还在用 `let _ =` 吞错（2.0.1 修）。
+fn write_config(path: &Path, cfg: &AiConfig) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let body = serde_json::to_string_pretty(cfg).unwrap_or_default();
+    std::fs::write(path, body)
+}
+
 impl AiService {
     pub fn new(data_dir: &Path, env_key: Option<String>) -> Self {
         // 配置目录可能还不存在（首次运行，或用户清过作品库）。**必须在这里建**：
@@ -109,8 +121,13 @@ impl AiService {
             let key = key.trim().to_owned();
             if !key.is_empty() && config.api_key.is_empty() {
                 config.api_key = key;
-                let _ = std::fs::create_dir_all(data_dir);
-                let _ = std::fs::write(&path, serde_json::to_string_pretty(&config).unwrap_or_default());
+                // 2.0.1：这里以前是**和 persist() 重复的**一份 `let _ = fs::write(...)`，
+                // 写盘失败被吞掉——正是下面 persist() 注释里批评的那个「假保存」。
+                // 改成复用同一个写盘原语。启动阶段没有人能接收错误（new 返回 Self），
+                // 所以最低限度落到 stderr，别让「这次能用、重启就丢」彻底无声。
+                if let Err(e) = write_config(&path, &config) {
+                    eprintln!("[ai] 环境变量注入的 API Key 写盘失败：{e}（本次运行可用，重启后会丢）");
+                }
             }
         }
         Self { path, config: std::sync::RwLock::new(config), client: reqwest::blocking::Client::new() }
@@ -122,11 +139,7 @@ impl AiService {
     /// 全部静默成功，UI 照常显示「已保存」，磁盘上却什么都没变，重启即丢。
     /// 这种「假保存」比报错难查一个数量级，所以改成返回 Result，由 set_config 转成用户能看见的错误。
     fn persist(&self, cfg: &AiConfig) -> std::io::Result<()> {
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let body = serde_json::to_string_pretty(cfg).unwrap_or_default();
-        std::fs::write(&self.path, body)
+        write_config(&self.path, cfg)
     }
 
     pub fn get_config(&self) -> Value {
@@ -533,6 +546,26 @@ mod tests {
             .set_config(&json!({ "model": "x" }))
             .expect_err("写盘失败时不该返回成功");
         assert!(err.contains("保存失败"), "错误文案要能定位到是哪一步，实得：{err}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 回归（2.0.1）：启动时按环境变量注入的 Key 必须真的落到 ai.json。
+    ///
+    /// 以前这一支是和 persist() 重复的一份 `let _ = fs::write(...)`：目录会建（`let _ =` 掩盖失败），
+    /// 写盘失败却无声——用户看到「已接入 API」，重启后 Key 又没了。这条把该分支钉进测试。
+    #[test]
+    fn env_key_is_persisted_and_read_back() {
+        let base = std::env::temp_dir().join(format!("tw-ai-env-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&base).unwrap();
+        let dir = base.join("library"); // 同样不预建：注入路径也该把目录建出来
+
+        let _ = AiService::new(&dir, Some("  sk-from-env  ".into()));
+
+        assert!(dir.join("ai.json").is_file(), "注入的 Key 应当落盘");
+        let reopened = AiService::new(&dir, None);
+        assert_eq!(reopened.get_config()["hasKey"], true, "重启后 Key 不该消失");
+        let raw = std::fs::read_to_string(dir.join("ai.json")).unwrap();
+        assert!(raw.contains("\"sk-from-env\""), "落盘内容要包含注入的 Key（顺带验证 trim 生效），实得：{raw}");
         let _ = std::fs::remove_dir_all(&base);
     }
 

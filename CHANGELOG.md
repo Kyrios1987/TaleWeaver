@@ -19,13 +19,32 @@
 ### 新增：前端回归闸 `npm test`
 
 `tests/run.mjs` 用 esbuild（已是构建依赖）把 `tests/convertJudge.e2e.ts` 打成一个 ESM 直接丢给
-node 跑，零新增框架、零网络。守 29 条断言：中断时零请求、调用次数恰等于一级分支数、
+node 跑，零新增框架、零网络。守 35 条断言：中断时零请求、调用次数恰等于一级分支数、
 温度 0.2 与每支 45s 超时透传、答非所问时小说回落规则、401 判 fatal 短路后续分支、
-解析器 50% 比例闸、`requiresAi` 只放过小说，外加一条源码级不变量
-（`stopRef.stop = true` 必须伴随复位）。**先红后绿已验证**：删掉复位那句，闸报 1 项红退出码 1。
+解析器 50% 比例闸、`requiresAi` 只放过小说、输出被截断时必须说成截断，外加两条源码级不变量
+（`stopRef.stop = true` 必须伴随复位；设置页不许吞掉 AI 配置写入的失败）。
+**先红后绿已验证**：删掉复位那句，闸报 1 项红退出码 1。
 
 `cargo test` 侧同步补两条：`set_config` 必须在数据目录缺失时自建并落盘、
 写盘失败必须报错而不是静默成功（旧实现下两条都 FAILED）。
+
+### 修复：AI 配置写入失败在设置页被吞掉（「点了没反应」）
+
+- 「设为默认」「删除模型」原本是 `activateAiModel(id).catch(() => {})`。条目没填接口地址时
+  `activateAiModel` 会抛「这条模型还没填接口地址或模型名」，`setAiConfig` 现在也会把 ai.json
+  写盘失败报上来 —— 两处都被吞掉，界面上既没有提示、后端也没恢复。改用本条设置页既有的
+  `aiMsg` 提示，和 `AiPanel` 的「切换失败：…」同一套口径。
+- 「设为默认」的顺序反过来：先让后端接受，成功了才改本地默认项。反着做的话，后端拒绝时
+  本地已经显示「默认」，与真正生效的配置不符。
+- `activateAiModel` 里的本地默认项（`localStorage`）也挪到 `setAiConfig` 之后写，避免同类漂移。
+- 新增源码级不变量：`SettingsModal.tsx` 里不许再出现 `activateAiModel / clearBackendAiConfig(...).catch(`。
+
+### 修复：环境变量注入 Key 仍走旧的吞错写法
+
+`AiService::new` 里「用环境变量补 Key」那一支还是 `let _ = fs::write(...)`，与 `persist()`
+改成返回 Result 之后的口径不一致（写盘失败无声：界面显示「已接入」，重启后 Key 又没了）。
+抽出唯一的写盘原语 `write_config()` 供两边复用；启动阶段没有人能接收错误，失败至少落 stderr。
+补测试 `env_key_is_persisted_and_read_back`（旧实现下不报错、却也不会落盘）。
 
 ## 1.8.0 — 2026-12-10
 

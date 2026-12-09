@@ -62,6 +62,27 @@ function staticChecks() {
   } else {
     console.warn("warn  [static] 没找到 setAiPhase(\"blocked\")，剧本四类的配置拦截可能被绕过");
   }
+
+  // 2.0.1：AI 配置的写操作不许再吞错。设置页「设为默认 / 删除模型」以前是
+  // `activateAiModel(...).catch(() => {})`，后端拒绝（条目缺地址、ai.json 写不进去）时
+  // 用户点完看不到任何提示。这里按文件禁掉这个写法，逼后续改动把错误显出来。
+  const settingsPath = join(here, "..", "src", "components", "SettingsModal.tsx");
+  let settingsSrc = "";
+  try {
+    settingsSrc = readFileSync(settingsPath, "utf8");
+  } catch {
+    fail("[static] SettingsModal.tsx is readable", settingsPath);
+    return;
+  }
+  const swallowed = /(activateAiModel|clearBackendAiConfig)\([^)]*\)\s*\.catch\(/.exec(settingsSrc);
+  if (swallowed) {
+    fail(
+      "[static] activateAiModel / clearBackendAiConfig 的错误必须显出来",
+      `找到了被吞掉的写法：${swallowed[0]}（应改成 try/catch + setAiMsg）`,
+    );
+  } else {
+    pass("[static] AI 配置写入失败不会被 SettingsModal 吞掉");
+  }
 }
 
 // ── 2. 行为测试 ───────────────────────────────────────────────────────────

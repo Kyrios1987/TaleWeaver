@@ -328,16 +328,35 @@ export default function SettingsModal({
     const def = aiDefault === id ? (list[0]?.id ?? "") : aiDefault;
     setAiDefault(def);
     saveAiModels(list, def);
-    if (def) await activateAiModel(def).catch(() => {});
-    // 1.6.0 #2：删光模型后把后端配置也清空，AI 入口回到「未配置模型」空态
-    else await clearBackendAiConfig().catch(() => {});
+    // 2.0.1：这三行以前是 `.catch(() => {})`。`activateAiModel` 会抛「这条模型还没填
+    // 接口地址或模型名」，`api.setAiConfig` 现在也会把 ai.json 写盘失败报上来——全被吞掉时
+    // 用户只看到「点了删除，没反应」，也不知道后端还留着旧配置。改用本条设置页既有的
+    // aiMsg 提示（同 L284 的「已保存配置，但切换默认模型失败」）。
+    setAiMsg("");
+    try {
+      if (def) await activateAiModel(def);
+      // 1.6.0 #2：删光模型后把后端配置也清空，AI 入口回到「未配置模型」空态
+      else await clearBackendAiConfig();
+    } catch (e) {
+      setAiMsg(def ? `已删除，但同步默认模型到后端失败：${errText(e)}` : `已删除，但清空后端配置失败：${errText(e)}`);
+    }
     setAiCfg(await api.aiConfig().catch(() => null));
   }
 
   async function makeDefault(id: string) {
+    // 2.0.1：顺序反过来——先让后端接受，成功了才改本地默认项。
+    // 反过来做的话，后端拒绝（条目缺地址/写盘失败）时本地已经显示「默认」，
+    // 与真正生效的配置不符，而且用户拿不到任何提示。
+    try {
+      await activateAiModel(id);
+    } catch (e) {
+      setAiMsg(`设置默认失败：${errText(e)}`);
+      setAiCfg(await api.aiConfig().catch(() => null));
+      return;
+    }
     setAiDefault(id);
     saveAiModels(aiList, id);
-    await activateAiModel(id).catch(() => {});
+    setAiMsg("");
     setAiCfg(await api.aiConfig().catch(() => null));
   }
 

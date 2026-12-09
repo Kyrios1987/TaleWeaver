@@ -139,7 +139,6 @@ export async function activateAiModel(id: string): Promise<void> {
   // 空白条目不许激活：以前会把它原样写进后端，等于用一条空配置覆盖掉一份能用的配置，
   // 结果就是「列表里还有这条模型，后端却已经未配置」，而且再也救不回来。
   if (!baseUrl || !model) throw new Error("这条模型还没填接口地址或模型名");
-  localStorage.setItem(DEFAULT_KEY, id);
   await api.setAiConfig({
     baseUrl,
     model,
@@ -150,6 +149,10 @@ export async function activateAiModel(id: string): Promise<void> {
     pricePerToken: hit.price ?? null,
     balance: hit.balance ?? null,
   });
+  // 2.0.1：默认项改成「后端接受了才写」。写在 setAiConfig 前面的话，一次写盘失败
+  // 就会留下「本地默认是这条、后端还是上一份配置」的漂移——而界面上完全看不出来，
+  // 只有发请求时才暴露成「模型没变」。
+  localStorage.setItem(DEFAULT_KEY, id);
   invalidateAiConfig();
   invalidateAiState();
 }
