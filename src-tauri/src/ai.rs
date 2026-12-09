@@ -381,7 +381,15 @@ impl AiService {
             cfg.tokens_completion += completion_tokens;
             self.persist(&cfg);
         }
-        Ok(json!({ "content": content, "usage": usage }))
+        // 1.8.1：把 finish_reason 一并透给前端。推理模型的「思考」与「回答」共享同一份
+        // 输出预算（不设 max_tokens 时由服务端给默认值），分支节点一多就会在行中间被截断。
+        // 被截断的答案不该和「模型答非所问」共用一个错误文案——那会让用户以为模型不行，
+        // 实际是输出上限不够。这里只负责如实上报，怎么解释由 ai.ts 决定。
+        let finish_reason = parsed["choices"][0]["finish_reason"]
+            .as_str()
+            .unwrap_or("")
+            .to_owned();
+        Ok(json!({ "content": content, "usage": usage, "finishReason": finish_reason }))
     }
 }
 

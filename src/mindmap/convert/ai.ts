@@ -612,6 +612,8 @@ export async function judgeBranch(
 
   if (opts.onCall) opts.onCall(top.key);
   let content = "";
+  /** 上游把这次回答截断了（输出上限），下面判失败时要用不同的话说清楚 */
+  let truncated = false;
   try {
     const res = await api.aiChat(
       buildMessages(plan, top.key, kind),
@@ -620,6 +622,7 @@ export async function judgeBranch(
       AI_TIMEOUT_MS,
     );
     content = typeof res?.content === "string" ? res.content : "";
+    truncated = res?.finishReason === "length";
   } catch (e) {
     const message = errText(e);
     // 在途结果丢弃：用户已经点了中断，这次失败也不该在页面上留下痕迹
@@ -649,7 +652,13 @@ export async function judgeBranch(
       // 只写行数会自相矛盾：模型把同一个 key 重复写 10 遍时 lines=10、keys.size=20，
       // 用户算 10/20=50% 会认为该判成功，而我们判了失败（判据是 hits.size/keys.size）——
       // 用户据此只会认定是我们的 bug。
-      reason: `判定结果无法解析（有效 ${parsed.lines} 行，判出 ${parsed.hits.size} 个节点 / 本分支共 ${keys.size} 个，${parsed.invalid} 行无效）`,
+      //
+      // 截断要单独说：`finish_reason=length` 时模型话没说完，原因在我们给的输出预算
+      // （推理模型的思考 token 与回答共用一份），不在模型能力。混成「无法解析」会让用户
+      // 去换模型、换 Key，换完还是一样。
+      reason: truncated
+        ? `模型输出被截断（达到输出上限）：本分支共 ${keys.size} 个节点，只解析到 ${parsed.hits.size} 个。请减少单个一级分支的节点数，或在设置里换用非推理模型再试`
+        : `判定结果无法解析（有效 ${parsed.lines} 行，判出 ${parsed.hits.size} 个节点 / 本分支共 ${keys.size} 个，${parsed.invalid} 行无效）`,
     };
     opts.onBranch(outcome);
     return outcome;

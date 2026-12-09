@@ -1,0 +1,113 @@
+// 前端回归闸：`npm test`
+//
+// 为什么不是 vitest：这个仓库从来没装过前端测试框架，而"能不能在自己的机器上
+// 一条命令跑绿"是这条闸存在的前提。esbuild 已经是构建依赖（0.21.5），拿它把
+// 测试入口打成一个 ESM 文件直接丢给 node 跑，零新增依赖、零网络。
+//
+// 两步：
+//   1. 静态不变量（源码级）——1.8.0 事故的直接成因是 `stopRef.current.stop`
+//      只有置 true 没有复位。这类"少一行"的缺陷造不出运行期夹具，但源码里写得出来。
+//   2. 行为测试（跑出来的）——判定链路的调用次数、回填、回落、fatal 短路、解析比例闸。
+//
+// 任何一项红 → 退出码 1。
+
+import { build } from "esbuild";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "..");
+const outDir = join(here, ".out");
+const outFile = join(outDir, "convertJudge.mjs");
+
+mkdirSync(outDir, { recursive: true });
+
+let failed = 0;
+function pass(label) {
+  console.log(`PASS  ${label}`);
+}
+function fail(label, detail = "") {
+  failed += 1;
+  console.error(`FAIL  ${label}${detail ? ` — ${detail}` : ""}`);
+}
+
+// ── 1. 静态不变量 ─────────────────────────────────────────────────────────
+function staticChecks() {
+  const dialogPath = join(root, "src", "components", "MindMapConvertDialog.tsx");
+  let src = "";
+  try {
+    src = readFileSync(dialogPath, "utf8");
+  } catch {
+    fail("[static] MindMapConvertDialog.tsx is readable", dialogPath);
+    return;
+  }
+
+  const setsStop = /stopRef\.current\.stop\s*=\s*true/.test(src);
+  const clearsStop = /stopRef\.current\.stop\s*=\s*false/.test(src);
+  if (!setsStop) {
+    fail("[static] Dialog still uses stopRef.current.stop = true", "语法变了，请同步更新本条闸");
+  } else if (!clearsStop) {
+    fail(
+      "[static] every stopRef.stop = true has a reset",
+      "全文件只置 true 不复位 → 开发模式 StrictMode 的「挂载→清理→再挂载」会把判定永久卡在「已中断」",
+    );
+  } else {
+    pass("[static] stopRef.current.stop is reset before judging");
+  }
+
+  // 判定面板必须能在配置不全时给出可操作的话，而不是只显示「AI 未判出」
+  if (/setAiPhase\(\s*"blocked"\s*\)/.test(src)) {
+    pass("[static] dialog still has an explicit blocked phase for 剧本四类");
+  } else {
+    console.warn("warn  [static] 没找到 setAiPhase(\"blocked\")，剧本四类的配置拦截可能被绕过");
+  }
+}
+
+// ── 2. 行为测试 ───────────────────────────────────────────────────────────
+async function behaviorTests() {
+  try {
+    await build({
+      entryPoints: [join(here, "convertJudge.e2e.ts")],
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      target: "node20",
+      outfile: outFile,
+      logLevel: "warning",
+      legalComments: "none",
+      plugins: [
+        {
+          name: "stub-ai-client",
+          setup(b) {
+            // 只顶 `src/api/client`；相对路径在 onResolve 里已解析成 import 原样字符串，
+            // 所以按「以 api/client 结尾」匹配即可
+            b.onResolve({ filter: /(^|\/)api\/client(\.ts)?$/ }, () => ({
+              path: join(here, "stubClient.ts"),
+            }));
+          },
+        },
+      ],
+    });
+  } catch (e) {
+    fail("[build] bundle tests with esbuild", e?.message ?? String(e));
+    return;
+  }
+
+  try {
+    await import(pathToFileURL(outFile).href);
+  } catch (e) {
+    failed += 1;
+    console.error(`\n${e?.stack ?? e?.message ?? String(e)}`);
+  }
+}
+
+staticChecks();
+await behaviorTests();
+
+if (failed > 0) {
+  console.error(`\n${failed} check(s) failed`);
+  process.exitCode = 1;
+} else {
+  console.log("\nall front-end checks passed");
+}

@@ -23,3 +23,6 @@ target/
 .mutate-prev/
 .tmp/
 *.log
+
+# 前端回归闸的中间产物（npm test 每次重新生成）
+tests/.out/

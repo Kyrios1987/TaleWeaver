@@ -178,7 +178,16 @@ export const api = {
      * 后端把它夹在 5s~180s 之间，所以传 0 或负数不会让请求瞬间失败。
      */
     timeoutMs?: number,
-  ): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number } }> => {
+  ): Promise<{
+    content: string;
+    usage: { prompt_tokens?: number; completion_tokens?: number };
+    /**
+     * 1.8.1：上游的 `finish_reason`（`stop` / `length` / 空串）。
+     * `length` = 输出被上限截断，调用方要把它说成「截断」而不是「模型没判出来」。
+     * 可选：老后端不返回这个键，前端按未知处理。
+     */
+    finishReason?: string;
+  }> => {
     const body: Record<string, unknown> = { messages, model, temperature };
     // 只在显式给了才带上这个键：传 undefined 会被 serde 序列化成 null，
     // 后端 `as_u64()` 对 null 返回 None 也是「不设超时」，但让请求体保持原样更稳妥
