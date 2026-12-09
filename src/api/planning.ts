@@ -6,28 +6,8 @@
 //
 // 做法：只提交自己负责的键，其余键以服务端最新内容为准；版本冲突时重读重试。
 import { api } from "./client";
+import { pickOwned } from "./planningKeys";
 import type { Planning } from "../types";
-
-/** 写作区 / 面板窗负责的键（脑图不归它们管） */
-const OWNED_KEYS = [
-  "characters",
-  "characterCategories",
-  "characterColumns",
-  "settings",
-  "settingCategories",
-  "outline",
-  "inspiration",
-  "typography",
-] as const;
-
-function pick(source: Planning, keys: readonly string[]): Planning {
-  const out: Planning = {};
-  for (const key of keys) {
-    const value = (source as Record<string, unknown>)[key];
-    if (value !== undefined) (out as Record<string, unknown>)[key] = value;
-  }
-  return out;
-}
 
 async function saveMerged(projectId: string, patch: Planning): Promise<{ content: Planning; generation: number }> {
   let lastError: unknown = null;
@@ -54,7 +34,7 @@ export async function saveOwnedPlanning(
   projectId: string,
   next: Planning,
 ): Promise<{ content: Planning; generation: number }> {
-  return saveMerged(projectId, pick(next, OWNED_KEYS));
+  return saveMerged(projectId, pickOwned(next));
 }
 
 /** 脑图窗：只写脑图，不动其它资料 */

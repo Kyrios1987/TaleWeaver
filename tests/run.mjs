@@ -19,7 +19,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const outDir = join(here, ".out");
-const outFile = join(outDir, "convertJudge.mjs");
 
 mkdirSync(outDir, { recursive: true });
 
@@ -86,40 +85,55 @@ function staticChecks() {
 }
 
 // ── 2. 行为测试 ───────────────────────────────────────────────────────────
-async function behaviorTests() {
-  try {
-    await build({
-      entryPoints: [join(here, "convertJudge.e2e.ts")],
-      bundle: true,
-      platform: "node",
-      format: "esm",
-      target: "node20",
-      outfile: outFile,
-      logLevel: "warning",
-      legalComments: "none",
-      plugins: [
-        {
-          name: "stub-ai-client",
-          setup(b) {
-            // 只顶 `src/api/client`；相对路径在 onResolve 里已解析成 import 原样字符串，
-            // 所以按「以 api/client 结尾」匹配即可
-            b.onResolve({ filter: /(^|\/)api\/client(\.ts)?$/ }, () => ({
-              path: join(here, "stubClient.ts"),
-            }));
-          },
-        },
-      ],
-    });
-  } catch (e) {
-    fail("[build] bundle tests with esbuild", e?.message ?? String(e));
-    return;
-  }
+//
+// 每个 spec 单独打包成一个 ESM 再 import（不能并列成一个 outfile，esbuild 不允许）。
+// `stubClient` 只给需要打桩 `src/api/client` 的 spec 用；纯函数 spec 不挂插件。
+const SPECS = [
+  { entry: "convertJudge.e2e.ts", out: "convertJudge.mjs", stubClient: true },
+  { entry: "planningKeys.e2e.ts", out: "planningKeys.mjs", stubClient: false },
+];
 
-  try {
-    await import(pathToFileURL(outFile).href);
-  } catch (e) {
-    failed += 1;
-    console.error(`\n${e?.stack ?? e?.message ?? String(e)}`);
+function clientStubPlugin() {
+  return [
+    {
+      name: "stub-ai-client",
+      setup(b) {
+        // 只顶 `src/api/client`；相对路径在 onResolve 里已解析成 import 原样字符串，
+        // 所以按「以 api/client 结尾」匹配即可
+        b.onResolve({ filter: /(^|\/)api\/client(\.ts)?$/ }, () => ({
+          path: join(here, "stubClient.ts"),
+        }));
+      },
+    },
+  ];
+}
+
+async function behaviorTests() {
+  for (const spec of SPECS) {
+    const out = join(outDir, spec.out);
+    try {
+      await build({
+        entryPoints: [join(here, spec.entry)],
+        bundle: true,
+        platform: "node",
+        format: "esm",
+        target: "node20",
+        outfile: out,
+        logLevel: "warning",
+        legalComments: "none",
+        plugins: spec.stubClient ? clientStubPlugin() : [],
+      });
+    } catch (e) {
+      fail(`[build] ${spec.entry}`, e?.message ?? String(e));
+      continue;
+    }
+
+    try {
+      await import(pathToFileURL(out).href);
+    } catch (e) {
+      failed += 1;
+      console.error(`\n${e?.stack ?? e?.message ?? String(e)}`);
+    }
   }
 }
 

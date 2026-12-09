@@ -80,6 +80,7 @@ import { aiChatAuto } from "../api/client";
 import { formatEditor } from "../editorTools";
 import { openPanelWindow, openMindMapWindow, PANEL_TOOLS } from "../api/windows";
 import { saveOwnedPlanning } from "../api/planning";
+import { diffOwnedKeys } from "../api/planningKeys";
 import { notifyChange, onDataChanged, onJump, onLandInspiration, onPanelRequest } from "../api/sync";
 import { useAiState, invalidateAiState } from "../api/ai";
 // 顶栏与图标栏图标（lucide，ISC 许可）：线性 24×24，颜色跟随主题
@@ -1483,14 +1484,27 @@ export default function Writer({
   const planningRef = useRef<Planning>(planning.content);
   planningRef.current = planning.content;
 
+  /**
+   * 这一轮改动开始前「用户看到的那一版」（1.8.0）。
+   * 落盘时拿它跟最后的 next 比，只提交真的变过的键 —— 否则「改一个角色字段」
+   * 会顺带把内存里的旧大纲写回去，盖掉脑图窗刚转出来的新大纲（版本号不冲突，内容冲突）。
+   */
+  const planningBaseRef = useRef<Planning | null>(null);
+
   function updatePlanning(next: Planning) {
+    if (planningBaseRef.current === null) planningBaseRef.current = planningRef.current;
     planningRef.current = next;
     setPlanning((s) => ({ ...s, content: next }));
     clearTimeout(planningSaveTimer.current);
     planningSaveTimer.current = setTimeout(async () => {
+      const base = planningBaseRef.current;
+      planningBaseRef.current = null;
+      const patch = diffOwnedKeys(base, next);
+      // 没实质变化就不写：既省一次落盘，也不给别人刚写的字段制造覆盖机会
+      if (Object.keys(patch).length === 0) return;
       try {
-        // 只写自己负责的键（角色 / 设定 / 大纲 / 灵感），脑图归脑图窗管
-        const result = await saveOwnedPlanning(projectId, next);
+        // 只写自己负责且真变过的键（角色 / 设定 / 大纲 / 灵感），脑图归脑图窗管
+        const result = await saveOwnedPlanning(projectId, patch);
         planningGenRef.current = result.generation;
         notifyChange("planning", projectId);
       } catch (e) {

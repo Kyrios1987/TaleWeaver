@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { saveOwnedPlanning } from "../api/planning";
+import { diffOwnedKeys } from "../api/planningKeys";
 import { notifyChange, onDataChanged, requestJump, requestPanel } from "../api/sync";
 import { hideCurrentWindow, PANEL_TITLES, rememberBounds } from "../api/windows";
 import { errText } from "../errors";
@@ -119,13 +120,25 @@ export default function PanelWindow({ projectId, tool }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typographyKey]);
 
+  /**
+   * 这一轮改动开始前「用户看到的那一版」（1.8.0）。
+   * 面板窗是独立 WebView document，与写作区各持一份内存快照；落盘前跟底稿比一遍，
+   * 只提交真的变过的键，别把这边记着的旧大纲盖到脑图窗刚转出来的新大纲上。
+   */
+  const baseRef = useRef<Planning | null>(null);
+
   function update(next: Planning) {
+    if (baseRef.current === null) baseRef.current = planning;
     setPlanning(next);
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(async () => {
+      const base = baseRef.current;
+      baseRef.current = null;
+      const patch = diffOwnedKeys(base, next);
+      if (Object.keys(patch).length === 0) return;
       try {
-        // 只写自己负责的键（角色 / 设定 / 大纲 / 灵感），脑图归脑图窗管
-        const result = await saveOwnedPlanning(projectId, next);
+        // 只写自己负责且真变过的键（角色 / 设定 / 大纲 / 灵感），脑图归脑图窗管
+        const result = await saveOwnedPlanning(projectId, patch);
         genRef.current = result.generation;
         notifyChange("planning", projectId);
       } catch (e) {
