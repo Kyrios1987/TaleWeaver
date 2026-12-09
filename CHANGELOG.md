@@ -46,6 +46,17 @@ node 跑，零新增框架、零网络。守 35 条断言：中断时零请求�
 抽出唯一的写盘原语 `write_config()` 供两边复用；启动阶段没有人能接收错误，失败至少落 stderr。
 补测试 `env_key_is_persisted_and_read_back`（旧实现下不报错、却也不会落盘）。
 
+### 修复：ai.json 带 BOM 或损坏时，整份 AI 配置被静默清空
+
+- 读配置原来是 `.ok().and_then(|s| from_str(&s).ok()).unwrap_or_default()`：解析失败一律退回
+  默认值，接口地址 / 模型 / Key 全部丢掉，界面只说「未接入 API」，用户毫无线索。两个真实路径：
+  **用记事本编辑过 ai.json**（Windows 记事本会写 UTF-8 BOM，`serde_json` 不认 BOM）、
+  **旧版本留下的半截文件**（那时写盘是裸 `fs::write`，断电/崩溃即可截断）。
+- 现在先吃掉 BOM 再解析；真读不懂就把原文另存 `ai.json.broken` 后按「未配置」启动，
+  至少用户还能把自己的 Key 抄回来，而不是凭空消失。
+- 补两条测试 `bom_prefixed_config_is_still_read`、`corrupt_config_is_backed_up_instead_of_silently_dropped`。
+  **先红后绿已验证**：把实现换回旧解析逻辑，两条都 FAILED（`hasKey` 读到 `false`）。
+
 ## 1.8.0 — 2026-12-10
 
 脑图两条新链路：**从外部文件导入**、**把脑图转成卷章 / 角色 / 设定**。这是本版的主功能，前 1.7.x 全是修缺陷。

@@ -113,10 +113,32 @@ impl AiService {
         // 对外表现就是「设置里点了保存、重启后 AI 全部变回未配置」。
         let _ = std::fs::create_dir_all(data_dir);
         let path = data_dir.join("ai.json");
-        let mut config: AiConfig = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
+        // 27. 读配置：**文件在但读不懂时，绝不能静默当成「未配置」**。
+        //
+        // 老写法是 `.ok().and_then(from_str().ok()).unwrap_or_default()` —— 解析失败一律
+        // 退回默认值，等于把用户的接口地址 / 模型 / Key 全部丢掉，而界面只说「未接入 API」，
+        // 用户没有任何线索。两个真实触发路径：
+        //  · 用记事本编辑过 ai.json：Windows 记事本会写 UTF-8 BOM，serde_json 不认 BOM；
+        //  · 旧版本留下半截文件（那时写盘是裸 fs::write，断电/崩溃即可截断）。
+        // 现在：先吃掉 BOM；真读不懂就把原文另存 ai.json.broken 再按默认启动，至少可恢复。
+        let mut config: AiConfig = match std::fs::read_to_string(&path) {
+            Err(_) => AiConfig::default(),
+            Ok(text) => {
+                let text = text.trim_start_matches('\u{feff}').trim_start().to_owned();
+                match serde_json::from_str::<AiConfig>(&text) {
+                    Ok(cfg) => cfg,
+                    Err(e) => {
+                        let broken = path.with_extension("json.broken");
+                        let saved = std::fs::write(&broken, &text).is_ok();
+                        eprintln!(
+                            "[ai] ai.json 解析失败（{e}）；本次按「未配置」启动，原文{}",
+                            if saved { format!("已另存为 {}", broken.display()) } else { "另存也失败了".into() }
+                        );
+                        AiConfig::default()
+                    }
+                }
+            }
+        };
         if let Some(key) = env_key {
             let key = key.trim().to_owned();
             if !key.is_empty() && config.api_key.is_empty() {
@@ -566,6 +588,45 @@ mod tests {
         assert_eq!(reopened.get_config()["hasKey"], true, "重启后 Key 不该消失");
         let raw = std::fs::read_to_string(dir.join("ai.json")).unwrap();
         assert!(raw.contains("\"sk-from-env\""), "落盘内容要包含注入的 Key（顺带验证 trim 生效），实得：{raw}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 回归（2.0.1）：用记事本编辑过的 ai.json 带 UTF-8 BOM，仍然要能读出来。
+    ///
+    /// 旧实现直接 `serde_json::from_str`，BOM 让整份配置解析失败 → `unwrap_or_default()`：
+    /// 接口地址 / 模型 / Key 全没了，界面只说「未接入 API」，用户完全不知道自己只是存了一次文件。
+    #[test]
+    fn bom_prefixed_config_is_still_read() {
+        let base = std::env::temp_dir().join(format!("tw-ai-bom-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&base).unwrap();
+        let mut cfg = AiConfig::default();
+        cfg.base_url = "https://api.deepseek.com".into();
+        cfg.model = "deepseek-chat".into();
+        cfg.api_key = "sk-bom".into();
+        let body = serde_json::to_string_pretty(&cfg).unwrap();
+        std::fs::write(base.join("ai.json"), format!("\u{feff}{body}")).unwrap();
+
+        let service = AiService::new(&base, None);
+        assert_eq!(service.get_config()["hasKey"], true, "BOM 不该让 Key 消失");
+        assert_eq!(service.get_config()["model"], "deepseek-chat", "BOM 不该让模型名回到默认值");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 回归（2.0.1）：ai.json 读不懂时必须留下原文，而不是静默清空配置。
+    ///
+    /// 断言两点：本次按默认值启动（不崩、不误用半截内容），且原文被另存成 ai.json.broken
+    /// ——用户至少还能把自己的 Key 抄回来。
+    #[test]
+    fn corrupt_config_is_backed_up_instead_of_silently_dropped() {
+        let base = std::env::temp_dir().join(format!("tw-ai-broken-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("ai.json"), "{ 这不是一半截 JSON").unwrap();
+
+        let service = AiService::new(&base, None);
+        assert_eq!(service.get_config()["hasKey"], false, "读不懂就按未配置启动");
+        let broken = base.join("ai.json.broken");
+        assert!(broken.is_file(), "原文必须另存，不能静默丢掉");
+        assert!(std::fs::read_to_string(&broken).unwrap().contains("半截 JSON"), "另存的应是原始内容");
         let _ = std::fs::remove_dir_all(&base);
     }
 
