@@ -1,0 +1,104 @@
+==============================================================================
+P1 · content_objects 的引用者穷举（SQLite 元数据，非 grep）
+==============================================================================
+
+[0] 表清单：15 张
+    autosave_state           rows=0
+    branch_heads             rows=0
+    branches                 rows=0
+    content_objects          rows=0
+    documents                rows=0
+    edit_time                rows=0
+    history_baselines        rows=0
+    manuscript_counts        rows=0
+    manuscript_groups        rows=0
+    migration_history        rows=0
+    operation_receipts       rows=0
+    planning_state           rows=1
+    project_info             rows=0
+    revisions                rows=0
+    writing_days             rows=0
+
+    >>> 架构师 §11.1 说「15 张」。实测 = 15 张。一致 ✅
+
+[1] PRAGMA foreign_key_list 穷举 —— 找所有 parent = content_objects 的外键
+    autosave_state        .object_hash        -> content_objects.hash   ON DELETE NO ACTION ★
+    autosave_state        .document_id        -> documents.id   ON DELETE NO ACTION
+    autosave_state        .branch_id          -> branches.id   ON DELETE NO ACTION
+    branch_heads          .branch_id          -> revisions.branch_id   ON DELETE NO ACTION
+    branch_heads          .document_id        -> revisions.document_id   ON DELETE NO ACTION
+    branch_heads          .revision_id        -> revisions.id   ON DELETE NO ACTION
+    documents             .group_id           -> manuscript_groups.id   ON DELETE NO ACTION
+    documents             .parent_id          -> documents.id   ON DELETE NO ACTION
+    history_baselines     .document_id        -> documents.id   ON DELETE NO ACTION
+    history_baselines     .branch_id          -> branches.id   ON DELETE NO ACTION
+    manuscript_counts     .document_id        -> documents.id   ON DELETE NO ACTION
+    manuscript_counts     .branch_id          -> branches.id   ON DELETE NO ACTION
+    operation_receipts    .branch_id          -> revisions.branch_id   ON DELETE NO ACTION
+    operation_receipts    .document_id        -> revisions.document_id   ON DELETE NO ACTION
+    operation_receipts    .revision_id        -> revisions.id   ON DELETE NO ACTION
+    operation_receipts    .object_hash        -> content_objects.hash   ON DELETE NO ACTION ★
+    operation_receipts    .document_id        -> documents.id   ON DELETE NO ACTION
+    operation_receipts    .branch_id          -> branches.id   ON DELETE NO ACTION
+    revisions             .branch_id          -> revisions.branch_id   ON DELETE NO ACTION
+    revisions             .document_id        -> revisions.document_id   ON DELETE NO ACTION
+    revisions             .parent_id          -> revisions.id   ON DELETE NO ACTION
+    revisions             .object_hash        -> content_objects.hash   ON DELETE NO ACTION ★
+    revisions             .document_id        -> documents.id   ON DELETE NO ACTION
+    revisions             .branch_id          -> branches.id   ON DELETE NO ACTION
+
+    外键总数 = 24
+    指向 content_objects 的外键 = 3
+      · autosave_state.object_hash -> content_objects.hash
+      · operation_receipts.object_hash -> content_objects.hash
+      · revisions.object_hash -> content_objects.hash
+
+    >>> 架构师说 3 处。实测 = 3 处。一致 ✅
+
+[1b] 有外键的表（去重）= 7 张：['autosave_state', 'branch_heads', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']
+     >>> 文档 §11.0 事实 2 说「6 张外键表」。实测 = 7 张。不一致 ⚠️ 措辞需精确
+     其中 ON DELETE 不是 CASCADE 的 = 24/24 条
+     含 CASCADE 的 = 0 条
+
+[2] 列名穷举 —— 任何表里名字含 hash/object/content 的列（防「有列无外键」的软引用）
+    autosave_state        .object_hash          有外键=False
+    content_objects       .hash                 有外键=False
+    operation_receipts    .object_hash          有外键=False
+    planning_state        .content              有外键=False
+    revisions             .object_hash          有外键=False
+    合计 5 列，其中无外键约束的软引用 = [('autosave_state', 'object_hash'), ('content_objects', 'hash'), ('operation_receipts', 'object_hash'), ('planning_state', 'content'), ('revisions', 'object_hash')]
+
+[3] 触发器 / 视图 / 索引（唯一索引可能间接约束 hash 唯一性）
+    trigger 数 = 0
+    view 数 = 0
+    >>> 无触发器，所以不存在「触发器暗中维护第 4 个引用点」这种情况 ✅
+
+[4] DDL 全文里 'content_objects' 出现的地方（对齐架构师的 grep 方法）
+    001_project.sql:25: CREATE TABLE content_objects (
+    001_project.sql:34:     object_hash TEXT NOT NULL REFERENCES content_objects(hash),
+    001_project.sql:44:     object_hash TEXT NOT NULL REFERENCES content_objects(hash),
+    001_project.sql:67:     object_hash TEXT NOT NULL REFERENCES content_objects(hash),
+    合计 = 4 处（1 处 CREATE TABLE + 3 处 REFERENCES）
+    >>> 架构师说「只有 3 处 REFERENCES」。实测 REFERENCES 处数 = 3。一致 ✅
+
+[5] 真实作品库 planning_state.content 内的 64-hex 扫描
+    （JSON 不是外键，但若里面存了 object hash，GC 删对象就会让它悬空）
+    planning_state.content = 2245 字符
+    其中 64 位小写 hex 串 = 0 个
+    >>> 0 个：planning_state 没有软引用 object hash ✅
+
+    [5b] 真实库 content_objects 引用分布（逐表计数）
+      content_objects 总数 = 40
+      autosave_state         distinct object_hash =   4，覆盖对象   4 个
+      operation_receipts     distinct object_hash =  40，覆盖对象  40 个
+      revisions              distinct object_hash =   5，覆盖对象   5 个
+
+    [5c] 按「只被哪几张表引用」分组
+      被 revisions            引用的对象 = 5
+      被 autosave_state       引用的对象 = 4
+      被 operation_receipts   引用的对象 = 40
+      三表都不引用的孤儿对象 = 0  ← §11.2 说初始可回收 0
+
+==============================================================================
+P1 结论
+==============================================================================

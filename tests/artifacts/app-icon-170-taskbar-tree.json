@@ -1,0 +1,11 @@
+[
+  "131494|Windows.UI.Composition.DesktopWindowContentBridge|2500,0,2560,1440",
+  "131622|Windows.UI.Input.InputSite.WindowClass|2500,0,2500,0",
+  "131618|Windows.UI.Core.CoreWindow|2500,0,68035,65535",
+  "327918|Start|2500,276,2560,318",
+  "262340|TrayDummySearchControl|2500,0,2500,0",
+  "262338|TrayNotifyWnd|2500,830,2560,1440",
+  "327902|ReBarWindow32|2500,276,2560,518",
+  "393408|MSTaskSwWClass|2500,276,2560,518",
+  "196840|MSTaskListWClass|2500,276,2560,518"
+]

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主页标签美化 · 三方案示意（真实界面片段）</title>
+<style>
+  /* 色值全部取自 src/styles.css :root 浅色主题，非算法推导 */
+  :root {
+    --bg-base: #f3f1ec;
+    --bg-panel: #faf8f3;
+    --bg-editor: #fbf9f4;
+    --bg-card: #ffffff;
+    --bg-hover: #efece5;
+    --text-primary: #2a2620;
+    --text-secondary: #6b6357;
+    --text-inverse: #fbf9f4;
+    --border: #e4dfd6;
+    --accent: #e0567c;
+    --accent-hover: #c94569;
+  }
+  body { margin: 0; padding: 24px; background: #ddd8cf; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  h2 { font-size: 15px; color: #2a2620; margin: 26px 0 4px; }
+  p.note { font-size: 12px; color: #6b6357; margin: 0 0 8px; }
+  .frame { border: 1px solid #e0567c; width: 860px; background: var(--bg-editor); box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+
+  /* ===== 现状公共骨架（照 styles.css .tab-bar 族）===== */
+  .tab-bar { height: 36px; display: flex; align-items: stretch; padding-left: 6px;
+    background: var(--bg-base); border-bottom: 1px solid var(--border); user-select: none; }
+  .tab-strip { display: flex; align-items: stretch; gap: 2px; }
+  .tab-drag { flex: 1; min-width: 48px; }
+  .win-controls { display: flex; }
+  .win-btn { width: 44px; display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary); font-size: 13px; }
+  .win-btn.close:hover { background: #d64545; color: #fff; }
+  .tab-item { flex: none; display: flex; align-items: center; gap: 6px; min-width: 96px; max-width: 200px;
+    padding: 0 6px 0 12px; border-radius: 6px 6px 0 0; color: var(--text-secondary);
+    font-size: 13px; line-height: 1; cursor: pointer; position: relative; }
+  .tab-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .tab-item.active { background: var(--bg-editor); color: var(--text-primary); font-weight: 600;
+    box-shadow: inset 0 2px 0 var(--accent); }
+  .tab-close { font-size: 12px; opacity: .55; padding: 2px; }
+  .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .content { height: 74px; display: flex; align-items: center; padding: 0 20px;
+    color: var(--text-secondary); font-size: 13px; background: var(--bg-editor); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+
+  /* ===== 方案 0：现状（1.6.0 #4 实心粉块）===== */
+  .v0 .tab-home { min-width: 0; padding: 0 14px; border-right: 1px solid var(--border);
+    border-radius: 0; margin-right: 4px; background: var(--accent); color: var(--text-inverse); font-weight: 600; }
+  .v0 .tab-home:hover { background: var(--accent-hover); color: var(--text-inverse); }
+
+  /* ===== 方案 A：轻美化（保留粉块语义，圆角胶囊 + 图标 + 留边）===== */
+  .va .tab-home { min-width: 0; display: flex; align-items: center; gap: 6px;
+    padding: 0 14px; margin: 6px 6px 6px 2px; border-radius: 999px;
+    background: var(--accent); color: var(--text-inverse); font-weight: 600; }
+  .va .tab-home:hover { background: var(--accent-hover); color: var(--text-inverse); }
+  .va .tab-home svg { fill: var(--text-inverse); }
+
+  /* ===== 方案 B / C 公共：Chrome 式标签（照蓝本 mask 形状）===== */
+  .chrome .tab-strip { gap: 0; padding-left: 7px; }
+  .chrome .tab-item { margin-left: -7px; padding: 2px 0 0; border-radius: 0; background: none !important;
+    box-shadow: none !important; min-width: 130px; }
+  .chrome .tab-item:first-child { margin-left: 0; }
+  .chrome .tab-item .inner { display: flex; align-items: center; gap: 8px; height: 100%;
+    padding: 0 14px 0 16px; position: relative; z-index: 2; width: 100%; box-sizing: border-box; }
+  /* 形状底：顶部 7px 圆角 + 底部两侧 4px 反圆弧（蓝本同款 SVG mask） */
+  .chrome .tab-item::after { content: ""; position: absolute; inset: 2px 0 0; z-index: 1; pointer-events: none;
+    -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v24H4V8z' fill='%23fff'/%3E%3Cpath fill-rule='evenodd' d='M0 32h4v-4a4 4 0 0 1-4 4zM28 28.001v4h4a4 4 0 0 1-4-4z' fill='%23fff'/%3E%3C/svg%3E") 8 12 0 12; }
+  .chrome .tab-item:hover::after { background: var(--bg-hover); }
+  .chrome .tab-item.active { z-index: 3; font-weight: 600; color: var(--text-primary); }
+  .chrome .tab-item.active::after { background: var(--bg-editor); }
+  /* 选中/hover 标签描边（蓝本 :before border-image 同款） */
+  .chrome .tab-item::before { content: ""; position: absolute; inset: 2px 0 0; z-index: 1; opacity: 0;
+    border-width: 8px 12px 0 12px; border-style: solid; border-color: transparent;
+    border-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%232a2620' fill-opacity='.14'/%3E%3C/svg%3E") 8 12 0 12 fill; }
+  .chrome .tab-item.active::before { opacity: 1; }
+  /* 标签间 1px 竖分隔线；当前/悬停及其右侧邻居隐藏（照蓝本） */
+  .chrome .tab-item .inner { background: linear-gradient(var(--border), var(--border)) 0 center / 1px 50% no-repeat; }
+  .chrome .tab-item:first-child .inner,
+  .chrome .tab-item.active .inner, .chrome .tab-item.active + .tab-item .inner,
+  .chrome .tab-item:hover .inner, .chrome .tab-item:hover + .tab-item .inner { background: none; }
+  .chrome .tab-item svg { fill: var(--text-secondary); flex: none; }
+  .chrome .tab-item.active svg { fill: var(--text-primary); }
+  .chrome .tab-bar { border-bottom: none; }
+  .chrome .content { border-top: none; }
+
+  /* B：主页素色 + 地球图标（完全照蓝本语义） */
+  .vb .tab-home { min-width: 104px; max-width: 104px; }
+
+  /* C：形状照蓝本，主页保留 accent 粉底（常驻），选中作品仍素色 */
+  .vc .tab-home { min-width: 104px; max-width: 110px; }
+  .vc .tab-home::after { background: var(--accent) !important; }
+  .vc .tab-home::before { opacity: 0 !important; }
+  .vc .tab-home .inner { color: var(--text-inverse); font-weight: 600; background: none !important; }
+  .vc .tab-home svg { fill: var(--text-inverse); }
+  .vc .tab-home:hover::after { background: var(--accent-hover) !important; }
+</style>
+</head>
+<body>
+
+<h2>方案 0 · 现状（1.6.0 #4：实心粉色直角色块）</h2>
+<p class="note">主页 = 直角粉块贴满标签栏高度，无图标；作品标签顶部 6px 圆角、选中带粉色顶线。</p>
+<div class="frame v0">
+  <div class="tab-bar">
+    <div class="tab-strip">
+      <div class="tab-item tab-home">主页</div>
+      <div class="tab-item active"><span class="tab-name">雪落长安</span><span class="dot"></span><span class="tab-close">✕</span></div>
+      <div class="tab-item"><span class="tab-name">霜刃行</span><span class="tab-close">✕</span></div>
+    </div>
+    <div class="tab-drag"></div>
+    <div class="win-controls"><div class="win-btn">─</div><div class="win-btn">□</div><div class="win-btn close">✕</div></div>
+  </div>
+  <div class="content">第一章 · 正文编辑区（示意）</div>
+</div>
+
+<h2>方案 A · 轻美化（保留粉块，改圆角胶囊 + 书架图标 + 上下留边）</h2>
+<p class="note">只动主页标签：不再直角贴满，粉色胶囊浮在标签栏里，加 16px 书架图标；作品标签维持现状。</p>
+<div class="frame va">
+  <div class="tab-bar">
+    <div class="tab-strip">
+      <div class="tab-item tab-home">
+        <svg width="14" height="14" viewBox="0 0 16 16"><path d="M4.08 2c-.41 0-.75.38-.75.85v10.3c0 .47.34.85.75.85H5.5V2H4.08zM6.5 2v12h5.42c.41 0 .75-.38.75-.85V2.85c0-.47-.34-.85-.75-.85H6.5zm1.75 2.93h2.67c.27 0 .5.26.5.57s-.23.57-.5.57H8.25c-.28 0-.5-.26-.5-.57s.22-.57.5-.57zm-.5 2.84c0-.32.22-.57.5-.57h2.67c.27 0 .5.25.5.57s-.23.56-.5.56H8.25c-.28 0-.5-.25-.5-.56z"/></svg>
+        主页
+      </div>
+      <div class="tab-item active"><span class="tab-name">雪落长安</span><span class="dot"></span><span class="tab-close">✕</span></div>
+      <div class="tab-item"><span class="tab-name">霜刃行</span><span class="tab-close">✕</span></div>
+    </div>
+    <div class="tab-drag"></div>
+    <div class="win-controls"><div class="win-btn">─</div><div class="win-btn">□</div><div class="win-btn close">✕</div></div>
+  </div>
+  <div class="content">第一章 · 正文编辑区（示意）</div>
+</div>
+
+<h2>方案 B · 照蓝本整体改（Chrome 式圆角标签 + 底部反圆弧，主页素色 + 地球图标）</h2>
+<p class="note">全部标签换蓝本造型：顶部 7px 圆角、底部反圆弧与内容区无缝衔接、标签叠压 + 竖分隔线；主页放弃粉块，靠地球图标区分（蓝本语义）。选中作品标签底色 = 编辑区底色。</p>
+<div class="frame chrome vb">
+  <div class="tab-bar">
+    <div class="tab-strip">
+      <div class="tab-item tab-home"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 2C4.688 2 2 4.688 2 8s2.688 6 6 6 6-2.688 6-6-2.688-6-6-6zM7.4 12.758C5.03 12.464 3.2 10.448 3.2 8h1.223c.365 0 .711.164.918.465.354.515.859 1.351.859 1.935 0 .9.54 1.2 1.2 1.2v1.158zm4.14-1.524c-.156-.486-.6-.834-1.14-.834h-.6V8.6c0-.33-.27-.6-.6-.6H6.8c-.331 0-.6-.269-.6-.6s.269-.6.6-.6h.6c.33 0 .6-.27.6-.6V5h.6c.66 0 1.2-.54 1.2-1.2v-.246C11.558 4.268 12.8 5.99 12.8 8c0 1.248-.48 2.382-1.26 3.234z"/></svg>
+        <span class="tab-name">主页</span></span></div>
+      <div class="tab-item active"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M4.08 2c-.41 0-.75.38-.75.85v10.3c0 .47.34.85.75.85H5.5V2H4.08zM6.5 2v12h5.42c.41 0 .75-.38.75-.85V2.85c0-.47-.34-.85-.75-.85H6.5zm1.75 2.93h2.67c.27 0 .5.26.5.57s-.23.57-.5.57H8.25c-.28 0-.5-.26-.5-.57s.22-.57.5-.57zm-.5 2.84c0-.32.22-.57.5-.57h2.67c.27 0 .5.25.5.57s-.23.56-.5.56H8.25c-.28 0-.5-.25-.5-.56z"/></svg>
+        <span class="tab-name">雪落长安</span><span class="dot"></span><span class="tab-close">✕</span></span></div>
+      <div class="tab-item"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M4.08 2c-.41 0-.75.38-.75.85v10.3c0 .47.34.85.75.85H5.5V2H4.08zM6.5 2v12h5.42c.41 0 .75-.38.75-.85V2.85c0-.47-.34-.85-.75-.85H6.5zm1.75 2.93h2.67c.27 0 .5.26.5.57s-.23.57-.5.57H8.25c-.28 0-.5-.26-.5-.57s.22-.57.5-.57zm-.5 2.84c0-.32.22-.57.5-.57h2.67c.27 0 .5.25.5.57s-.23.56-.5.56H8.25c-.28 0-.5-.25-.5-.56z"/></svg>
+        <span class="tab-name">霜刃行</span><span class="tab-close">✕</span></span></div>
+    </div>
+    <div class="tab-drag"></div>
+    <div class="win-controls"><div class="win-btn">─</div><div class="win-btn">□</div><div class="win-btn close">✕</div></div>
+  </div>
+  <div class="content">第一章 · 正文编辑区（示意）</div>
+</div>
+
+<h2>方案 C · 折中（造型照蓝本，主页保留粉底）</h2>
+<p class="note">标签栏整体 Chrome 式造型同 B，但主页标签底色用 accent 粉（形状随蓝本、颜色随 1.6.0 #4 的「一眼区分」语义）；作品标签素色。</p>
+<div class="frame chrome vc">
+  <div class="tab-bar">
+    <div class="tab-strip">
+      <div class="tab-item tab-home"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 2C4.688 2 2 4.688 2 8s2.688 6 6 6 6-2.688 6-6-2.688-6-6-6zM7.4 12.758C5.03 12.464 3.2 10.448 3.2 8h1.223c.365 0 .711.164.918.465.354.515.859 1.351.859 1.935 0 .9.54 1.2 1.2 1.2v1.158zm4.14-1.524c-.156-.486-.6-.834-1.14-.834h-.6V8.6c0-.33-.27-.6-.6-.6H6.8c-.331 0-.6-.269-.6-.6s.269-.6.6-.6h.6c.33 0 .6-.27.6-.6V5h.6c.66 0 1.2-.54 1.2-1.2v-.246C11.558 4.268 12.8 5.99 12.8 8c0 1.248-.48 2.382-1.26 3.234z"/></svg>
+        <span class="tab-name">主页</span></span></div>
+      <div class="tab-item active"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M4.08 2c-.41 0-.75.38-.75.85v10.3c0 .47.34.85.75.85H5.5V2H4.08zM6.5 2v12h5.42c.41 0 .75-.38.75-.85V2.85c0-.47-.34-.85-.75-.85H6.5zm1.75 2.93h2.67c.27 0 .5.26.5.57s-.23.57-.5.57H8.25c-.28 0-.5-.26-.5-.57s.22-.57.5-.57zm-.5 2.84c0-.32.22-.57.5-.57h2.67c.27 0 .5.25.5.57s-.23.56-.5.56H8.25c-.28 0-.5-.25-.5-.56z"/></svg>
+        <span class="tab-name">雪落长安</span><span class="dot"></span><span class="tab-close">✕</span></span></div>
+      <div class="tab-item"><span class="inner">
+        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M4.08 2c-.41 0-.75.38-.75.85v10.3c0 .47.34.85.75.85H5.5V2H4.08zM6.5 2v12h5.42c.41 0 .75-.38.75-.85V2.85c0-.47-.34-.85-.75-.85H6.5zm1.75 2.93h2.67c.27 0 .5.26.5.57s-.23.57-.5.57H8.25c-.28 0-.5-.26-.5-.57s.22-.57.5-.57zm-.5 2.84c0-.32.22-.57.5-.57h2.67c.27 0 .5.25.5.57s-.23.56-.5.56H8.25c-.28 0-.5-.25-.5-.56z"/></svg>
+        <span class="tab-name">霜刃行</span><span class="tab-close">✕</span></span></div>
+    </div>
+    <div class="tab-drag"></div>
+    <div class="win-controls"><div class="win-btn">─</div><div class="win-btn">□</div><div class="win-btn close">✕</div></div>
+  </div>
+  <div class="content">第一章 · 正文编辑区（示意）</div>
+</div>
+
+</body>
+</html>

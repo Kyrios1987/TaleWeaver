@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>雾港大纲</title></head>
+  <body>
+    <outline text="雾港" _note="备注不导入">
+      <outline text="第一卷 潮汐">
+        <outline text="第一场 雨夜">
+          <outline text="沈砚舟"/>
+          <outline text=""/>
+        </outline>
+        <outline text="第二场 码头"/>
+      </outline>
+      <outline text="第二卷 灯塔"/>
+    </outline>
+  </body>
+</opml>

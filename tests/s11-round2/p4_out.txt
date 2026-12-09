@@ -1,0 +1,68 @@
+==============================================================================
+P4-0 · 键集对照（真实库 vs OWNED_KEYS）
+==============================================================================
+  真实库（8 键）：['characterCategories', 'characters', 'inspiration', 'mindmaps', 'outline', 'settingCategories', 'settings', 'typography']
+  OWNED_KEYS（8 键）：['characterCategories', 'characterColumns', 'characters', 'inspiration', 'outline', 'settingCategories', 'settings', 'typography']
+  只在真实库：['mindmaps']
+  只在 OWNED_KEYS：['characterColumns']
+  ✅ 两个 8 键集合不相同（各有 1 个独有）  → 所以「白名单」指哪个，结论会不同
+
+==============================================================================
+P4-1 · 四种写法 × 人造 content（含 characterColumns + 2 个未知键）
+==============================================================================
+  人造 content 顶层 11 键
+
+  写法                         丢掉的键                                             characterColumns
+  -------------------------- ------------------------------------------------ -----------------
+  W1 白名单=OWNED_KEYS          ['anotherUnknown', 'futureKeyV2', 'mindmaps']    保住
+  W2 白名单=真实库8键               ['anotherUnknown', 'characterColumns', 'futureKeyV2'] ❌ 丢失
+  W3 outline 定点更新            []                                               保住
+  W4 saveMerged              []                                               保住
+
+  ✅ W1（OWNED_KEYS 白名单）**保住** characterColumns —— 架构师举的例子对不上这个机制  → 因为它本来就在 OWNED_KEYS 里
+  ✅ W1 丢的是 mindmaps + 2 个未知键  丢：['anotherUnknown', 'futureKeyV2', 'mindmaps']
+  ✅ W2（真实库 8 键当白名单）才真的丢 characterColumns —— 这才是 mechanism 对得上的读法
+  ✅ W2 丢 characterColumns + 2 未知键，但保住 mindmaps  丢：['anotherUnknown', 'characterColumns', 'futureKeyV2']
+  ✅ W3 一个键都不丢
+  ✅ W4 一个键都不丢
+
+  [N6] 非 outline 键是否有内容差异（不只是丢失）
+    W1 白名单=OWNED_KEYS          差异 = ['mindmaps', 'futureKeyV2', 'anotherUnknown']
+    W2 白名单=真实库8键               差异 = ['characterColumns', 'futureKeyV2', 'anotherUnknown']
+    W3 outline 定点更新            差异 = 无
+    W4 saveMerged              差异 = 无
+  ✅ W3/W4 非 outline 键零差异
+
+  [#12] outline 子树（W3/W4）
+  ✅ W3 chapters/groups 清空、trees 只剩 total、total 保留  chapters={} groups={} trees=['total'] total='全书总纲文字'
+  ✅ W4 chapters/groups 清空、trees 只剩 total、total 保留  chapters={} groups={} trees=['total'] total='全书总纲文字'
+
+==============================================================================
+P4-2 · 为什么这个差别在真实库上永远发现不了
+==============================================================================
+  真实库内容跑 W1（OWNED_KEYS 白名单）→ 丢 ['mindmaps']
+  真实库内容跑 W2（真实库键白名单）→ 丢 []
+  ✅ 真实库上 W2 一个键都不丢（白名单就是它自己的键集，同义反复）  → 这就是「用真实库验白名单重建」必然通过的原因：白名单是从它身上抄的
+  ✅ 真实库上 W1 只丢 mindmaps（看起来完全合理，因为脑图归脑图窗）
+
+  >>> 「真实库永远验不出来」的准确含义（比架构师说的更强）：
+      · 用真实库的键集做白名单 → 同义反复，必然 0 丢失
+      · 用 OWNED_KEYS 做白名单   → 只丢 mindmaps，而 mindmaps 本来就不归它管，
+        于是症状被「合理地」解释掉，没人会去查
+      · 唯一能暴露问题的方式：往库里塞一个 **OWNED_KEYS 和真实库都没有的键**
+        （我塞的 futureKeyV2 / anotherUnknown），而「未来才有的键」是**永远枚举不完**的
+
+      所以正确的硬约束表述应是：
+        ❌ 不要写「按白名单重建会丢 characterColumns」（对不上机制，且用 OWNED_KEYS 实现反而保住）
+        ✅ 要写「任何白名单重建都会丢掉不在白名单里的键；白名单永远枚举不完未来键，
+           所以只能做 outline 定点更新」—— 这条不依赖任何具体键名，打不翻
+
+  >>> 对 §11.5 #11 的影响（重要，要告诉工程师）：
+      #11 现在是「planning_state 的 8 个键逐字节不变」，T03 若照此写断言，
+      用 OWNED_KEYS 白名单实现会**通过** —— 这是假绿。
+      必须补一条：**塞一个未知键（如 futureKeyV2），断言它逐字节保留**。
+      这条才是「禁止白名单重建」的真正守门人，而且它同时覆盖 characterColumns。
+
+==============================================================================
+P4 汇总：0 条失败
+==============================================================================

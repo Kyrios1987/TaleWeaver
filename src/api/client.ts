@@ -1,0 +1,264 @@
+// 后端 RPC 封装 —— 统一走 project_request 命令
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AiConfigStatus,
+  ProjectDetails,
+  ProjectSummary,
+  Work,
+  SaveResult,
+  Marker,
+  RevisionSummary,
+  MindmapParseResult,
+  StructureRequest,
+  StructureResult,
+} from "../types";
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+async function request(method: Method, path: string, body?: unknown): Promise<any> {
+  return invoke("project_request", {
+    method,
+    path,
+    body: body ?? null,
+  });
+}
+
+export const api = {
+  // 作品库
+  listProjects: (): Promise<ProjectSummary[]> => request("GET", "/projects"),
+  createProject: (
+    type: string,
+    title: string,
+    meta?: Record<string, unknown>,
+  ): Promise<ProjectSummary> => request("POST", "/projects", { type, title, ...(meta ?? {}) }),
+  projectDetails: (id: string): Promise<ProjectDetails> => request("GET", `/projects/${id}`),
+  // 只改传进去的键：title / author / status / coverColor / icon / iconColor / coverImage
+  updateProjectInfo: (id: string, patch: Record<string, unknown>): Promise<ProjectDetails> =>
+    request("PATCH", `/projects/${id}`, patch),
+  deleteProject: (id: string): Promise<void> => request("DELETE", `/projects/${id}`),
+
+  // 实际编辑时长（分钟，按天累计）
+  addEditTime: (id: string, day: string, minutes: number): Promise<{ editMinutes: number }> =>
+    request("POST", `/projects/${id}/edit-time`, { day, minutes }),
+
+  // 卷/集/幕
+  addGroup: (id: string, title: string): Promise<{ id: string; title: string }> =>
+    request("POST", `/projects/${id}/groups`, { title }),
+  renameGroup: (id: string, group: string, title: string) =>
+    request("PATCH", `/projects/${id}/groups/${group}`, { title }),
+  /** 删除卷：mode = "delete" 连同卷内章节一起删（不可恢复）；"release" 只删卷、章节变未归属 */
+  deleteGroup: (id: string, group: string, mode: "delete" | "release"): Promise<ProjectDetails> =>
+    request("DELETE", `/projects/${id}/groups/${group}`, { mode }),
+
+  // 章节/场/Cut
+  addDocument: (id: string, title: string, groupId?: string): Promise<unknown> =>
+    request("POST", `/projects/${id}/documents`, { title, groupId }),
+  updateDocument: (id: string, doc: string, title: string, groupId?: string) =>
+    request("PATCH", `/projects/${id}/documents/${doc}`, { title, groupId }),
+  moveDocument: (id: string, doc: string, groupId: string | null, before: string | null) =>
+    request("PUT", `/projects/${id}/documents/${doc}/position`, { groupId, before }),
+  /** 删除一条手动定稿版本，返回最新历史列表（文档 06 §5.3） */
+  deleteRevision: (id: string, doc: string, revision: string): Promise<RevisionSummary[]> =>
+    request("DELETE", `/projects/${id}/documents/${doc}/revisions`, { revision }),
+  /** 在资源管理器里定位文件（导出后用） */
+  reveal: (id: string, path: string): Promise<{ ok: boolean }> =>
+    request("POST", `/projects/${id}/reveal`, { path }),
+  deleteDocument: (id: string, doc: string): Promise<ProjectDetails> =>
+    request("DELETE", `/projects/${id}/documents/${doc}`),
+
+  // 正文
+  loadWork: (id: string, doc: string): Promise<Work> => request("GET", `/projects/${id}/documents/${doc}`),
+  saveWork: (id: string, doc: string, generation: number, operationId: string, document: unknown, writingDay?: string): Promise<SaveResult> =>
+    request("PUT", `/projects/${id}/documents/${doc}/work`, {
+      generation,
+      operationId,
+      document,
+      writingDay,
+    }),
+
+  // 版本（定稿）
+  loadHistory: (id: string, doc: string) => request("GET", `/projects/${id}/documents/${doc}/revisions`),
+  loadRevision: (id: string, doc: string, revision: string) =>
+    request("GET", `/projects/${id}/documents/${doc}/revisions/${revision}`),
+  createRevision: (id: string, doc: string, generation: number, operationId: string, label: string) =>
+    request("POST", `/projects/${id}/documents/${doc}/revisions`, { generation, operationId, label }),
+
+  // 快照 / 备份（分支功能已按用户 2026-12-06 决定删除）
+  listSnapshots: (id: string) => request("GET", `/projects/${id}/snapshots`),
+  takeSnapshot: (id: string, label: string) => request("POST", `/projects/${id}/snapshots`, { label }),
+  exportBackup: (id: string, path: string) => request("POST", `/projects/${id}/backup`, { path }),
+  inspectBackup: (path: string) => request("POST", "/projects/backup/inspect", { path }),
+  restoreBackup: (path: string) => request("POST", "/projects/backup/restore", { path }),
+
+  // 整本作品单文件包（*.twbook）：导出 / 校验 / 导入（导入也认文件夹形态的备份）
+  exportPackage: (id: string, path: string): Promise<{ title: string; path: string; documents: number; revisions: number }> =>
+    request("POST", `/projects/${id}/package`, { path }),
+  inspectPackage: (path: string): Promise<{ title: string; path: string; documents: number; revisions: number }> =>
+    request("POST", "/projects/package/inspect", { path }),
+  restorePackage: (path: string): Promise<ProjectSummary> =>
+    request("POST", "/projects/package/restore", { path }),
+
+  // 外部文稿导入（txt / md / docx，按章节标题行自动拆章）
+  importManuscript: (path: string, type?: string, title?: string): Promise<{ project: string; title: string; chapters: number; words: number }> =>
+    request("POST", "/projects/import", { path, type, title }),
+  importManuscriptInto: (id: string, path: string, groupId?: string | null): Promise<{ chapters: number; words: number; firstDocument: string | null; groupId: string | null }> =>
+    request("POST", `/projects/${id}/import`, { path, groupId: groupId ?? null }),
+
+  // 导出（章/卷/整本 × txt/md/docx/pdf）
+  // typography：只有「沿用正文排版」才传（docx / pdf 生效）；不传时请求体与原来完全一致
+  /** 整本「每章一个文件打包」：返回 zip 路径（文档 05 §5 / §7） */
+  exportPacked: (
+    id: string,
+    format: string,
+    dir: string,
+    typography?: unknown,
+  ): Promise<{ path: string }> =>
+    request("POST", `/projects/${id}/export/packed`, { format, dir, typography }),
+  exportWork: (
+    id: string,
+    granularity: string,
+    format: string,
+    dir: string,
+    target?: string,
+    cover?: boolean,
+    toc?: boolean,
+    typography?: unknown,
+  ): Promise<{ path: string }> => {
+    const body: Record<string, unknown> = { granularity, format, dir, target, cover, toc };
+    if (typography != null) body.typography = typography;
+    return request("POST", `/projects/${id}/export`, body);
+  },
+
+  // 成稿预览（与导出共用同一份渲染结果）
+  preview: (
+    id: string,
+    granularity: string,
+    target?: string,
+  ): Promise<{ sections: unknown[] }> =>
+    request("POST", `/projects/${id}/preview`, { granularity, target }),
+
+  // 资料（角色/设定/大纲等，planning_state）
+  loadPlanning: (id: string) => request("GET", `/projects/${id}/planning`),
+  savePlanning: (id: string, generation: number, content: unknown) =>
+    request("PUT", `/projects/${id}/planning`, { generation, content }),
+
+  // 作品附件（动漫分镜图等）：复制进作品库 / 读出为 data URL
+  importAsset: (id: string, path: string): Promise<{ asset: string }> =>
+    request("POST", `/projects/${id}/assets`, { path }),
+  readAsset: (id: string, name: string): Promise<{ dataUrl: string }> =>
+    request("GET", `/projects/${id}/assets/${name}`),
+  // 选图后先预览（新建作品时作品目录还不存在，无法先导入）
+  previewImage: (path: string): Promise<{ dataUrl: string }> =>
+    request("POST", "/image-preview", { path }),
+
+  // 写作统计
+  writingDays: (id: string) => request("GET", `/projects/${id}/writing-days`),
+
+  // 标记扫描（高亮 / 伏笔 / 批注 / 状态）
+  markers: (id: string): Promise<Marker[]> => request("GET", `/projects/${id}/markers`),
+
+  // AI 接入
+  aiConfig: (): Promise<AiConfigStatus> => request("GET", "/ai/config"),
+  setAiConfig: (cfg: Record<string, unknown>): Promise<AiConfigStatus> =>
+    request("PUT", "/ai/config", cfg),
+  // 当前接口下可用的模型列表（用户手动选择，文档 01 第 5.2 节）
+  aiModels: (): Promise<{ models: string[] }> => request("GET", "/ai/models"),
+  // 1.6.0 #3：测试连接（对传入配置发最小 chat 请求；apiKey 空时用后端已存 Key）
+  aiTest: (cfg: { baseUrl: string; model: string; apiKey?: string }): Promise<{ ok: boolean }> =>
+    request("POST", "/ai/test", cfg),
+  // 余额查询：仅平台提供官方接口时可用
+  aiBalance: (): Promise<{ balance: number; currency: string }> => request("GET", "/ai/balance"),
+  aiChat: (
+    messages: { role: string; content: string }[],
+    model?: string,
+    temperature?: number,
+    /**
+     * 1.8.0：本次请求的超时毫秒数（脑图转换每次分支传 45000）。
+     * **不传 = 不设超时**，既有 AI 入口（提取章纲 / 校对 / 生成正文）行为逐字节不变。
+     * 后端把它夹在 5s~180s 之间，所以传 0 或负数不会让请求瞬间失败。
+     */
+    timeoutMs?: number,
+  ): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number } }> => {
+    const body: Record<string, unknown> = { messages, model, temperature };
+    // 只在显式给了才带上这个键：传 undefined 会被 serde 序列化成 null，
+    // 后端 `as_u64()` 对 null 返回 None 也是「不设超时」，但让请求体保持原样更稳妥
+    if (timeoutMs != null) body.timeoutMs = timeoutMs;
+    return request("POST", "/ai/chat", body);
+  },
+
+  // 插件 / 资料库
+  listPlugins: () => request("GET", "/plugins"),
+  // 插件启用 / 停用（文档 01 第 4 节：部件可选安装，可不装）
+  pluginStates: (): Promise<{ plugins: Record<string, boolean> }> => request("GET", "/plugins/state"),
+  setPluginState: (id: string, enabled: boolean): Promise<{ plugins: Record<string, boolean> }> =>
+    request("PUT", "/plugins/state", { id, enabled }),
+  // 安装 / 卸载参考资料库插件（.twplugin）；expected 为当前已装版本（未装传 null）
+  changeReferencePlugin: (
+    plugin: unknown,
+    expected: number | null,
+  ): Promise<{ id: string; name: string; version: number; packCount: number }[]> =>
+    request("PUT", "/plugins/reference-library", { plugin, expected }),
+  // 读本地插件安装包清单
+  pluginManifest: (path: string): Promise<unknown> => request("POST", "/plugin-manifest", { path }),
+  libraryState: (update?: unknown) => request("PUT", "/library", update),
+  libraryPacks: () => request("GET", "/library/packs"),
+
+  // 作品库位置（文档 07 第 4 节：默认值 + 可改 / 迁移）
+  libraryLocation: (): Promise<{ path: string; writable: boolean }> =>
+    request("GET", "/library/location"),
+  setLibraryLocation: (path: string): Promise<{ path: string }> =>
+    request("PUT", "/library/location", { path }),
+
+  // ===== 1.8.0 脑图导入 / 转换 =====
+  /**
+   * 解析外部脑图文件（.xmind / .mm / .opml），只读，不落盘、不依赖作品。
+   * 格式按**内容**嗅探，扩展名只做提示（PRD 7.1.2），所以把 `.mm` 改名成 `.xmind` 照样能解析。
+   * 错误一律是用户可读文案（空文件 / 超 64MB / 无法解析 / 节点过多），由调用方原样展示。
+   */
+  parseMindmap: (path: string): Promise<MindmapParseResult> =>
+    request("POST", "/mindmap/parse", { path }),
+
+  /**
+   * 批量建卷章（1 次 IPC = 1 个事务，200 章不再 200 次开库）。
+   * `mode=rebuild` 必须带 `rebuild.text`（keep / purge）—— D-1 要求由用户当场选，不设默认值。
+   */
+  applyStructure: (id: string, plan: StructureRequest): Promise<StructureResult> =>
+    request("POST", `/projects/${id}/structure/apply`, plan),
+};
+
+// ===== AI 调用：思考模型开关 =====
+// DeepSeek / Kimi 这类平台靠「推理模型 / 快速模型」切换思考能力（文档 01 第 5.2 节），
+// 开关存在本机，所有 AI 入口共用。
+const THINKING_KEY = "tw.ai.useThinking";
+let configCache: Promise<AiConfigStatus> | null = null;
+
+export function useThinkingModel(): boolean {
+  try {
+    return localStorage.getItem(THINKING_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setUseThinkingModel(on: boolean): void {
+  try {
+    localStorage.setItem(THINKING_KEY, on ? "1" : "0");
+  } catch {
+    /* 本机存储不可用时忽略：只在本次会话内生效 */
+  }
+}
+
+/** 配置改动后调用，让下次调用重新读取 */
+export function invalidateAiConfig(): void {
+  configCache = null;
+}
+
+/** 统一的 AI 对话入口：开了「使用思考模型」就自动换成思考模型 */
+export async function aiChatAuto(
+  messages: { role: string; content: string }[],
+): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number } }> {
+  if (!useThinkingModel()) return api.aiChat(messages);
+  configCache ??= api.aiConfig();
+  const cfg = await configCache.catch(() => null);
+  return api.aiChat(messages, cfg?.thinkingModel || undefined);
+}

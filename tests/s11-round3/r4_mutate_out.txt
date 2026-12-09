@@ -1,0 +1,45 @@
+==============================================================================
+r4_mutate · 变异测试：破坏约束，看测试是否真的红
+==============================================================================
+
+[基线] 未变异状态下跑一次
+  编译 成功 / 通过 104 / 失败 0
+
+[M1 keep 去掉 WHERE（只取卷内章 → 全取）]
+  🟢 2 个测试红：['store::tests::keep_does_not_renumber_existing_loose_documents', 'store::tests::keep_releases_documents_to_the_end_and_preserves_their_order']
+     期望的「keep_does_not_renumber_existing_loose_documents」在其列
+
+[M2 keep 去掉卷序 ORDER BY]
+  编译失败 → INVALID（编译器报警不算测试有效）：NO_TEST_RESULT
+
+[M3 keep 用 JOIN 替代 LEFT JOIN]
+  🟢 1 个测试红：['store::tests::keep_catches_orphan_group_references_without_dangling_foreign_keys']
+     期望的「keep_catches_orphan_group_references_without_dangling_foreign_keys」在其列
+
+[M4 注释掉 check_title（模拟「为性能简化」）]
+  🟢 1 个测试红：['store::tests::invalid_requests_are_rejected_before_any_write']
+     期望的「invalid_requests_are_rejected_before_any_write」在其列
+
+[M5 整表 DELETE 改回逐章循环（1400 条，#24 明确禁止）]
+  编译失败 → INVALID（编译器报警不算测试有效）：NO_TEST_RESULT
+
+[M6 删文件挪到 commit 之前（N8 要防的形态）]
+  🟢 1 个测试红：['store::tests::purge_keeps_object_files_when_commit_fails']
+     期望的「purge_keeps_object_files_when_commit_fails」在其列
+
+[M7 GC 漏掉 autosave_state（N13 要防的迁移腐化）]
+  编译失败 → INVALID（编译器报警不算测试有效）：NO_TEST_RESULT
+
+==============================================================================
+汇总
+==============================================================================
+  基线通过数：104
+  CAUGHT_BY_EXPECTED   4
+  INVALID              3
+
+  ⚠️ 没验成（不计入拦截成功，也不算假绿）：
+     - M2 keep 去掉卷序 ORDER BY [INVALID] ['NO_TEST_RESULT']
+     - M5 整表 DELETE 改回逐章循环（1400 条，#24 明确禁止） [INVALID] ['NO_TEST_RESULT']
+     - M7 GC 漏掉 autosave_state（N13 要防的迁移腐化） [INVALID] ['NO_TEST_RESULT']
+  ❌ 结论不完整：4/7 个变异体被期望的测试拦住
+     「没验成」不等于「通过」—— 必须补齐后再下结论

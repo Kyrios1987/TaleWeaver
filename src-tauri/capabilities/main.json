@@ -1,0 +1,18 @@
+{
+  "identifier": "main-window",
+  "description": "Local writing window",
+  "windows": ["main", "panel-*", "wordcount-*", "mindmap-*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-title",
+    "core:window:allow-close",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "dialog:default"
+  ]
+}

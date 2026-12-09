@@ -1,0 +1,1206 @@
+{
+  "format": "taleweaver-plugin",
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "reference-library",
+  "name": "参考资料库",
+  "version": 1,
+  "packs": [
+    {
+      "format": 1,
+      "id": "china-imperial",
+      "name": "中国历代",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "建筑",
+          "name": "斗拱",
+          "description": "柱顶与屋檐之间层层出挑的木构件组合。",
+          "aliases": [
+            "斗栱"
+          ],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "建筑",
+          "name": "马面",
+          "description": "从城墙向外凸出的防御构造。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "地理",
+          "name": "关津",
+          "description": "关口与渡口的合称。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "制度",
+          "name": "里甲",
+          "description": "明代部分时期以户籍为基础编排的基层组织。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "称谓",
+          "name": "驿丞",
+          "description": "掌管驿站事务的官职名称。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "度量衡",
+          "name": "斛",
+          "description": "古代量粮常用的容量单位，数值随时代变化。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "矿物与材料",
+          "name": "丹砂",
+          "description": "常见的红色含汞矿物，可作颜料素材。",
+          "aliases": [
+            "朱砂",
+            "辰砂"
+          ],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "8",
+          "category": "器物与机械",
+          "name": "辘轳",
+          "description": "靠卷绕绳索提取井水等重物的装置。",
+          "aliases": [],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "9",
+          "category": "器物与机械",
+          "name": "漏壶",
+          "description": "利用水流计时的器具。",
+          "aliases": [
+            "刻漏"
+          ],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "10",
+          "category": "生物",
+          "name": "麋",
+          "description": "鹿科动物，亦称四不像。",
+          "aliases": [
+            "麋鹿",
+            "四不像"
+          ],
+          "region": "",
+          "source": "《汉语大词典》相应词条，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "china-modern",
+      "name": "中国近现代与当代",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "地点",
+          "name": "骑楼",
+          "description": "底层退让形成有顶步道的临街建筑。",
+          "aliases": [],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "地点",
+          "name": "里弄",
+          "description": "由巷道串联的住宅街区和通道。",
+          "aliases": [
+            "弄堂"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "工艺",
+          "name": "搪瓷",
+          "description": "金属坯体表面涂覆并烧结的玻璃质材料。",
+          "aliases": [
+            "珐琅"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "器物",
+          "name": "暖水瓶",
+          "description": "利用隔热结构保存热水的容器。",
+          "aliases": [
+            "热水瓶",
+            "保温瓶"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "机械",
+          "name": "船闸",
+          "description": "利用闸室水位升降让船舶通过水位差的设施。",
+          "aliases": [
+            "闸室",
+            "水运设施"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "机械",
+          "name": "滚珠轴承",
+          "description": "通过滚珠承担载荷和减小转动摩擦。",
+          "aliases": [
+            "球轴承"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "交通",
+          "name": "有轨电车",
+          "description": "在铺设轨道上运行的城市公共交通车辆。",
+          "aliases": [],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "8",
+          "category": "矿物与材料",
+          "name": "铝土矿",
+          "description": "炼铝工业常见的矿石。",
+          "aliases": [
+            "铝矾土"
+          ],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "9",
+          "category": "生物",
+          "name": "水獭",
+          "description": "与河湖等水域密切相关的鼬科动物。",
+          "aliases": [],
+          "region": "",
+          "source": "《现代汉语词典》相应词条，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "ancient-europe",
+      "name": "古代欧洲与古典地中海",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "地点与建筑",
+          "name": "雅典集市",
+          "description": "用于集会、交易与公共活动的城市空间。",
+          "aliases": [
+            "Agora"
+          ],
+          "region": "古希腊",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "地点与建筑",
+          "name": "罗马广场",
+          "description": "罗马城市生活的重要公共区域。",
+          "aliases": [
+            "Roman Forum"
+          ],
+          "region": "古罗马",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "器物",
+          "name": "双耳罐",
+          "description": "带双把手的陶制容器。",
+          "aliases": [
+            "Amphora"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "交通",
+          "name": "三列桨座战船",
+          "description": "以划桨为主要动力的古代船型。",
+          "aliases": [
+            "Trireme"
+          ],
+          "region": "地中海",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "机械与工程",
+          "name": "引水渠",
+          "description": "用于将水引往城市或用水地点的设施。",
+          "aliases": [
+            "Aqueduct"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "称谓",
+          "name": "执政官",
+          "description": "罗马政治体系中的官职。",
+          "aliases": [
+            "Consul"
+          ],
+          "region": "古罗马",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "城镇",
+          "name": "庞贝",
+          "description": "位于今意大利坎帕尼亚的古城。",
+          "aliases": [
+            "Pompeii"
+          ],
+          "region": "意大利",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "8",
+          "category": "材料",
+          "name": "青铜",
+          "description": "以铜为基的合金类别。",
+          "aliases": [
+            "Bronze"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "renaissance",
+      "name": "欧洲文艺复兴",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "组织",
+          "name": "行会",
+          "description": "同业人员组成的团体。",
+          "aliases": [
+            "Guild"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "制度",
+          "name": "赞助制",
+          "description": "资助者支持艺术家或学者进行创作和研究的关系。",
+          "aliases": [
+            "Patronage"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "工艺",
+          "name": "湿壁画",
+          "description": "在仍湿润的灰泥上绘制的壁画。",
+          "aliases": [
+            "Fresco"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "工艺",
+          "name": "木刻版画",
+          "description": "以雕刻后的木版印刷的作品。",
+          "aliases": [
+            "Woodcut"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "器物",
+          "name": "星盘",
+          "description": "可用于天文观测与测量的仪器。",
+          "aliases": [
+            "Astrolabe"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "交通",
+          "name": "卡拉维尔帆船",
+          "description": "常见于伊比利亚航海背景的帆船类型。",
+          "aliases": [
+            "Caravel"
+          ],
+          "region": "伊比利亚",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "地点",
+          "name": "佛罗伦萨",
+          "description": "意大利托斯卡纳城市。",
+          "aliases": [
+            "Florence",
+            "Firenze"
+          ],
+          "region": "意大利",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "europe-north-america-modern",
+      "name": "欧洲与北美近现代",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "机械",
+          "name": "蒸汽机",
+          "description": "将蒸汽能量转成机械功的装置。",
+          "aliases": [
+            "Steam engine"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "机械",
+          "name": "差速器",
+          "description": "允许两个输出轴以不同转速转动的传动装置。",
+          "aliases": [
+            "Differential"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "机械",
+          "name": "电报机",
+          "description": "通过编码信号传送远距离消息的设备。",
+          "aliases": [
+            "Telegraph"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "交通",
+          "name": "蒸汽机车",
+          "description": "以蒸汽机提供动力的铁路车辆。",
+          "aliases": [
+            "Steam locomotive"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "建筑",
+          "name": "谷物筒仓",
+          "description": "用于储存谷物的设施。",
+          "aliases": [
+            "Grain silo"
+          ],
+          "region": "北美",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "建筑",
+          "name": "排屋",
+          "description": "相邻住宅共用侧墙形成连续街面的布局。",
+          "aliases": [
+            "Terraced house",
+            "Row house"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "矿物与材料",
+          "name": "无烟煤",
+          "description": "煤化程度较高的煤。",
+          "aliases": [
+            "Anthracite"
+          ],
+          "region": "",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "8",
+          "category": "生物",
+          "name": "美洲野牛",
+          "description": "原生于北美的野牛。",
+          "aliases": [
+            "American bison"
+          ],
+          "region": "北美",
+          "source": "Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "americas-precolonial",
+      "name": "美洲前殖民社会",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "制度与器物",
+          "name": "奇普",
+          "description": "以结绳和颜色等形式记录信息的器物。",
+          "aliases": [
+            "Quipu",
+            "Khipu",
+            "结绳记事"
+          ],
+          "region": "南美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "地点",
+          "name": "马丘比丘",
+          "description": "安第斯山地的一处印加遗址。",
+          "aliases": [
+            "Machu Picchu"
+          ],
+          "region": "南美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "作物",
+          "name": "木薯",
+          "description": "以块根为主要利用部位的作物。",
+          "aliases": [
+            "Cassava",
+            "Manioc"
+          ],
+          "region": "南美|加勒比",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "地点",
+          "name": "特诺奇蒂特兰",
+          "description": "位于墨西哥谷地湖区的历史城市。",
+          "aliases": [
+            "Tenochtitlan"
+          ],
+          "region": "中美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "农业",
+          "name": "奇南帕",
+          "description": "在湖泊湿地组织陆地种植面的耕作方式。",
+          "aliases": [
+            "Chinampa"
+          ],
+          "region": "中美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "地点",
+          "name": "卡霍基亚",
+          "description": "密西西比河流域的前殖民聚落遗址。",
+          "aliases": [
+            "Cahokia"
+          ],
+          "region": "北美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "建筑",
+          "name": "普韦布洛",
+          "description": "可指北美西南部的聚落及相关群体。",
+          "aliases": [
+            "Pueblo"
+          ],
+          "region": "北美",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        },
+        {
+          "id": "8",
+          "category": "文化",
+          "name": "泰诺",
+          "description": "加勒比地区的原住民及相关文化称谓。",
+          "aliases": [
+            "Taíno",
+            "Taino"
+          ],
+          "region": "加勒比",
+          "source": "Smithsonian NMAI 与 Encyclopaedia Britannica 相关条目，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "japan-sengoku",
+      "name": "日本战国",
+      "version": 1,
+      "group": "现实与历史",
+      "entries": [
+        {
+          "id": "1",
+          "category": "称谓",
+          "name": "大名",
+          "description": "日本历史上地方领主的称谓。",
+          "aliases": [
+            "Daimyō",
+            "大名"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "2",
+          "category": "称谓",
+          "name": "足轻",
+          "description": "日本历史上的步卒称谓。",
+          "aliases": [
+            "足軽",
+            "Ashigaru"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "3",
+          "category": "组织",
+          "name": "一揆",
+          "description": "为共同目的而集合或采取行动的团体及行动。",
+          "aliases": [
+            "Ikki"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "4",
+          "category": "建筑",
+          "name": "天守",
+          "description": "城郭中主要的多层高楼。",
+          "aliases": [
+            "天守阁",
+            "天守閣"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "5",
+          "category": "建筑",
+          "name": "曲轮",
+          "description": "城内或城外由防守设施围合的区域。",
+          "aliases": [
+            "曲輪",
+            "Kuruwa"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "6",
+          "category": "地点",
+          "name": "安土城",
+          "description": "位于琵琶湖东岸附近的一处日本城址。",
+          "aliases": [
+            "Azuchi Castle"
+          ],
+          "region": "近江",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        },
+        {
+          "id": "7",
+          "category": "地理",
+          "name": "近江",
+          "description": "今滋贺县一带的旧国名。",
+          "aliases": [
+            "近江国",
+            "Ōmi"
+          ],
+          "region": "",
+          "source": "《国史大辞典》相应词条，条目释义为编辑摘要"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "china-myth",
+      "name": "中国神话与民间传说",
+      "version": 1,
+      "group": "神话与民俗",
+      "entries": [
+        {
+          "id": "1",
+          "category": "人物",
+          "name": "女娲",
+          "description": "与补天等传说相联系的神话人物。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "2",
+          "category": "人物",
+          "name": "夸父",
+          "description": "与逐日故事相联系的神话人物。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "3",
+          "category": "人物",
+          "name": "精卫",
+          "description": "与填海故事相联系的神话角色。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "4",
+          "category": "生物",
+          "name": "应龙",
+          "description": "见于多种古代文献叙述的神话生物。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "5",
+          "category": "生物",
+          "name": "九尾狐",
+          "description": "在不同传说和文学作品中形象各异。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "6",
+          "category": "地理",
+          "name": "昆仑",
+          "description": "古代文献中常出现的神话地理名称。",
+          "aliases": [
+            "昆仑山"
+          ],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        },
+        {
+          "id": "7",
+          "category": "植物",
+          "name": "扶桑",
+          "description": "在古代神话中与太阳相关的树名。",
+          "aliases": [],
+          "region": "",
+          "source": "《山海经》《淮南子》等传世文献，具体异文以引用版本为准"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "dnd",
+      "name": "龙与地下城",
+      "version": 1,
+      "group": "虚构世界观",
+      "entries": [
+        {
+          "id": "1",
+          "category": "职业",
+          "name": "战士",
+          "description": "",
+          "aliases": [
+            "Fighter"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "2",
+          "category": "职业",
+          "name": "游侠",
+          "description": "",
+          "aliases": [
+            "Ranger"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "3",
+          "category": "职业",
+          "name": "吟游诗人",
+          "description": "",
+          "aliases": [
+            "Bard"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "4",
+          "category": "生物",
+          "name": "眼魔",
+          "description": "",
+          "aliases": [
+            "Beholder"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "5",
+          "category": "地名",
+          "name": "深水城",
+          "description": "",
+          "aliases": [
+            "Waterdeep"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "6",
+          "category": "地名",
+          "name": "博德之门",
+          "description": "",
+          "aliases": [
+            "Baldur’s Gate",
+            "Baldur's Gate"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        },
+        {
+          "id": "7",
+          "category": "术语",
+          "name": "护甲等级",
+          "description": "",
+          "aliases": [
+            "Armor Class",
+            "AC"
+          ],
+          "region": "",
+          "source": "Wizards of the Coast · D&D Free Rules（2024）及 Forgotten Realms 出版物"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "warhammer-40k",
+      "name": "战锤 40,000",
+      "version": 1,
+      "group": "虚构世界观",
+      "entries": [
+        {
+          "id": "1",
+          "category": "阵营",
+          "name": "星际战士",
+          "description": "",
+          "aliases": [
+            "Space Marines",
+            "Adeptus Astartes"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "2",
+          "category": "阵营",
+          "name": "星界军",
+          "description": "",
+          "aliases": [
+            "Astra Militarum",
+            "Imperial Guard"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "3",
+          "category": "阵营",
+          "name": "太空死灵",
+          "description": "",
+          "aliases": [
+            "Necrons"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "4",
+          "category": "阵营",
+          "name": "泰伦虫族",
+          "description": "",
+          "aliases": [
+            "Tyranids"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "5",
+          "category": "地点",
+          "name": "泰拉",
+          "description": "",
+          "aliases": [
+            "Terra"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "6",
+          "category": "地点",
+          "name": "卡迪亚",
+          "description": "",
+          "aliases": [
+            "Cadia"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        },
+        {
+          "id": "7",
+          "category": "装备",
+          "name": "终结者装甲",
+          "description": "",
+          "aliases": [
+            "Terminator Armour"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer 40,000 Core Book 与官方阵营资料"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "warhammer-old-world",
+      "name": "中古战锤",
+      "version": 1,
+      "group": "虚构世界观",
+      "entries": [
+        {
+          "id": "1",
+          "category": "阵营",
+          "name": "巴托尼亚王国",
+          "description": "",
+          "aliases": [
+            "Kingdom of Bretonnia"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "2",
+          "category": "阵营",
+          "name": "喀穆里古墓王",
+          "description": "",
+          "aliases": [
+            "Tomb Kings of Khemri"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "3",
+          "category": "阵营",
+          "name": "人类帝国",
+          "description": "",
+          "aliases": [
+            "Empire of Man"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "4",
+          "category": "阵营",
+          "name": "矮人山地要塞",
+          "description": "",
+          "aliases": [
+            "Dwarfen Mountain Holds"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "5",
+          "category": "阵营",
+          "name": "木精灵诸域",
+          "description": "",
+          "aliases": [
+            "Wood Elf Realms"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "6",
+          "category": "地点",
+          "name": "世界边缘山脉",
+          "description": "",
+          "aliases": [
+            "Worlds Edge Mountains"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        },
+        {
+          "id": "7",
+          "category": "地点",
+          "name": "涅赫喀拉",
+          "description": "",
+          "aliases": [
+            "Nehekhara"
+          ],
+          "region": "",
+          "source": "Games Workshop · Warhammer: The Old World，Forces of Fantasy 与 Ravening Hordes"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "harry-potter",
+      "name": "哈利·波特",
+      "version": 1,
+      "group": "虚构世界观",
+      "entries": [
+        {
+          "id": "1",
+          "category": "地点",
+          "name": "霍格沃茨",
+          "description": "",
+          "aliases": [
+            "Hogwarts"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "2",
+          "category": "地点",
+          "name": "对角巷",
+          "description": "",
+          "aliases": [
+            "Diagon Alley"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "3",
+          "category": "地点",
+          "name": "霍格莫德",
+          "description": "",
+          "aliases": [
+            "Hogsmeade"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "4",
+          "category": "机构",
+          "name": "古灵阁",
+          "description": "",
+          "aliases": [
+            "Gringotts"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "5",
+          "category": "机构",
+          "name": "魔法部",
+          "description": "",
+          "aliases": [
+            "Ministry of Magic"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "6",
+          "category": "地点",
+          "name": "阿兹卡班",
+          "description": "",
+          "aliases": [
+            "Azkaban"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        },
+        {
+          "id": "7",
+          "category": "物品",
+          "name": "分院帽",
+          "description": "",
+          "aliases": [
+            "Sorting Hat"
+          ],
+          "region": "",
+          "source": "HarryPotter.com · Official Harry Potter Encyclopedia"
+        }
+      ]
+    },
+    {
+      "format": 1,
+      "id": "middle-earth",
+      "name": "指环王（中洲）",
+      "version": 1,
+      "group": "虚构世界观",
+      "entries": [
+        {
+          "id": "1",
+          "category": "地域",
+          "name": "夏尔",
+          "description": "",
+          "aliases": [
+            "The Shire"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "2",
+          "category": "地域",
+          "name": "刚铎",
+          "description": "",
+          "aliases": [
+            "Gondor"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "3",
+          "category": "地域",
+          "name": "洛汗",
+          "description": "",
+          "aliases": [
+            "Rohan"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "4",
+          "category": "地域",
+          "name": "魔多",
+          "description": "",
+          "aliases": [
+            "Mordor"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "5",
+          "category": "地点",
+          "name": "瑞文戴尔",
+          "description": "",
+          "aliases": [
+            "Rivendell",
+            "Imladris"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "6",
+          "category": "族群",
+          "name": "霍比特人",
+          "description": "",
+          "aliases": [
+            "Hobbits"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        },
+        {
+          "id": "7",
+          "category": "物品",
+          "name": "至尊魔戒",
+          "description": "",
+          "aliases": [
+            "The One Ring"
+          ],
+          "region": "",
+          "source": "J. R. R. Tolkien · The Lord of the Rings，正文与附录"
+        }
+      ]
+    }
+  ]
+}

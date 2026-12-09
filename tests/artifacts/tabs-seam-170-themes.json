@@ -1,0 +1,72 @@
+[
+  {
+    "themeId": "default",
+    "name": "默认",
+    "bgEditor": "#fbf9f4",
+    "toolbarBg": "rgb(251, 249, 244)",
+    "editorBg": "rgb(251, 249, 244)"
+  },
+  {
+    "themeId": "porcelain",
+    "name": "瓷白",
+    "bgEditor": "#fbfcfd",
+    "toolbarBg": "rgb(251, 252, 253)",
+    "editorBg": "rgb(251, 252, 253)"
+  },
+  {
+    "themeId": "xuan-paper",
+    "name": "宣纸",
+    "bgEditor": "#fbf8f1",
+    "toolbarBg": "rgb(251, 248, 241)",
+    "editorBg": "rgb(251, 248, 241)"
+  },
+  {
+    "themeId": "celadon",
+    "name": "青瓷",
+    "bgEditor": "#f7faf7",
+    "toolbarBg": "rgb(247, 250, 247)",
+    "editorBg": "rgb(247, 250, 247)"
+  },
+  {
+    "themeId": "frost-dawn",
+    "name": "霜晓",
+    "bgEditor": "#f8fbfe",
+    "toolbarBg": "rgb(248, 251, 254)",
+    "editorBg": "rgb(248, 251, 254)"
+  },
+  {
+    "themeId": "warm-note",
+    "name": "暖笺",
+    "bgEditor": "#fff7e0",
+    "toolbarBg": "rgb(255, 247, 224)",
+    "editorBg": "rgb(255, 247, 224)"
+  },
+  {
+    "themeId": "graphite",
+    "name": "石墨",
+    "bgEditor": "#1b1d20",
+    "toolbarBg": "rgb(27, 29, 32)",
+    "editorBg": "rgb(27, 29, 32)"
+  },
+  {
+    "themeId": "black-crystal",
+    "name": "玄晶",
+    "bgEditor": "#030303",
+    "toolbarBg": "rgb(3, 3, 3)",
+    "editorBg": "rgb(3, 3, 3)"
+  },
+  {
+    "themeId": "deep-night",
+    "name": "溟夜",
+    "bgEditor": "#0c1219",
+    "toolbarBg": "rgb(12, 18, 25)",
+    "editorBg": "rgb(12, 18, 25)"
+  },
+  {
+    "themeId": "candle-night",
+    "name": "烛夜",
+    "bgEditor": "#17120d",
+    "toolbarBg": "rgb(23, 18, 13)",
+    "editorBg": "rgb(23, 18, 13)"
+  }
+]

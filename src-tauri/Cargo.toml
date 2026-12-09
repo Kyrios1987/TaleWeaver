@@ -1,0 +1,49 @@
+[package]
+name = "taleweaver"
+version = "1.8.0"
+edition = "2024"
+
+[features]
+default = ["desktop"]
+desktop = ["dep:tauri", "dep:tauri-build"]
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+# `trace`：仅为了让验收测试能**数出**实际执行了几条 DELETE（§11.5 #24a / #24b / N9）。
+# 它是零依赖的编译开关（`trace = []`），不引入任何新 crate、不改运行时行为。
+# 不用它的替代方案是在生产代码里插计数器 —— 那是拿验收换重构，不做。
+rusqlite = { version = "0.37.0", features = ["backup", "bundled", "trace"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+uuid = { version = "1.29.3", features = ["v4"] }
+tauri = { version = "=2.13.0", optional = true , features = [] }
+tauri-plugin-dialog = "=2.9.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+dotenv = "0.15"
+crc32fast = "1.4"
+printpdf = "0.7"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+# 1.8.0 脑图导入：拉取式 XML 解析（.mm / .opml / 旧版 xmind）。已在 Cargo.lock，无新增下载。
+quick-xml = "0.42.0"
+encoding_rs = "0.8.44"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+
+# Windows 专用：D160-3 需要按物理像素直接校正 WebView2 的 bounds。
+# 版本与 tauri/wry 已用的完全一致（0.62 / 0.39），不会引入第二份 windows crate。
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+webview2-com = "0.39"
+
+[dev-dependencies]
+# 仅测试用：能解压 FlateDecode 的 PDF 解析器（release 下 printpdf optimize 会压缩内容流）
+lopdf = "0.34"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", optional = true , features = [] }
+
+[[bin]]
+name = "TaleWeaver"
+path = "src/main.rs"
+required-features = ["desktop"]

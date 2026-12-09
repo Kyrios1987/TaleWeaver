@@ -1,0 +1,112 @@
+==============================================================================
+Q6-1 · 现有 fixture 的 zip 条目名
+==============================================================================
+  basic-new.xmind         670 B
+      'content.json'           flag=0x0000 utf8bit=False ascii=True
+      'metadata.json'          flag=0x0000 utf8bit=False ascii=True
+  basic-old.xmind         759 B
+      'content.xml'            flag=0x0000 utf8bit=False ascii=True
+      'META-INF/manifest.xml'  flag=0x0000 utf8bit=False ascii=True
+  basic.mm                532 B  （非 zip，跳过）
+  basic.opml              422 B  （非 zip，跳过）
+  中文样本.xmind              993 B
+      'content.json'           flag=0x0000 utf8bit=False ascii=True
+      '元数据.json'               flag=0x0800 utf8bit=True ascii=False
+      '资源/说明.txt'              flag=0x0800 utf8bit=True ascii=False
+      '缩略图/画布一.png'            flag=0x0800 utf8bit=True ascii=False
+
+  观察：
+  · basic-new / basic-old 条目名全 ASCII → 无论 flag 怎么设都不受影响
+  · 中文样本.xmind 有 3 个中文条目名，**UTF-8 bit 已置位** → 正确
+  · 但「样本是对的」不等于「解析器是对的」。真正的风险是**别人导出的、
+    条目名用 GBK 且没置 UTF-8 bit 的 xmind**（Windows 老工具常见）
+
+==============================================================================
+Q6-2 · 造 GBK / 坏 flag / 中文目录前缀 的 6 类变体，用 zip 9.9.0 真解析
+==============================================================================
+  造出 D_utf8_ok.xmind          条目名原始字节：['636f6e74656e742e6a736f6e', 'e58583e695b0e68dae2e6a73']
+  造出 A_gbk_no_flag.xmind      条目名原始字节：['636f6e74656e742e6a736f6e', 'd4aacafdbedd2e6a736f6e']
+  造出 B_gbk_bad_flag.xmind     条目名原始字节：['636f6e74656e742e6a736f6e', 'd4aacafdbedd2e6a736f6e']
+  造出 C_cn_dir_gbk.xmind       条目名原始字节：['bbadb2bc2f636f6e74656e74', 'd4aacafdbedd2e6a736f6e']
+  造出 E_dir_0x5c.xmind         条目名原始字节：['815cbeed2f636f6e74656e74']
+  造出 F_cn_dir_utf8.xmind      条目名原始字节：['e794bbe5b8832f636f6e7465']
+
+  用 zip 9.9.0（工程实际依赖的 crate）解析：
+
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\D_utf8_ok.xmind
+   entry="content.json"
+   entry="元数据.json"
+   -> content.json = Some("content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\A_gbk_no_flag.xmind
+   entry="content.json"
+   entry="╘¬╩²╛▌.json"
+   -> content.json = Some("content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\B_gbk_bad_flag.xmind
+   entry="content.json"
+   entry="╘¬╩²╛▌.json"
+   -> content.json = Some("content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\C_cn_dir_gbk.xmind
+   entry="╗¡▓╝/content.json"
+   entry="╘¬╩²╛▌.json"
+   -> content.json = Some("╗¡▓╝/content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\E_dir_0x5c.xmind
+   entry="ü\\╛φ/content.json"
+   -> content.json = Some("ü\\╛φ/content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+== C:\Users\1\AppData\Local\Temp\s11r2\gbk\F_cn_dir_utf8.xmind
+   entry="画布/content.json"
+   -> content.json = Some("画布/content.json")
+   -> content.xml  = None
+   -> by_name ok = true
+   -> first 60 chars = "[{\"id\":\"s1\",\"class\":\"sheet\",\"title\":\"画布\",\"rootTopic\":{\"id\":\""
+
+==============================================================================
+Q6-3 · 结论
+==============================================================================
+  6 个变体中，找到 content.json 并成功 by_name 的 = 6/6
+
+  【结论 1】现有 3 个 fixture 全部安全
+    · 2 个条目名全 ASCII，与 flag 无关
+    · 中文样本的 3 个中文条目名 UTF-8 bit 已置位（0x0800），解码正确
+
+  【结论 2】`mindmap.rs::parse_xmind` 的查找逻辑**对 GBK 条目名是健壮的**，原因是：
+    · 它只在条目名里找 **`content.json` / `content.xml`** 这两个 ASCII 名字
+    · 用的是 `base_name()` 取最后一段（`rsplit(['/', '\\'])`）
+    · 所以中文条目名怎么乱码都不影响找目标文件
+
+  【结论 3】但发现一条**真实缺陷**，之前没人提：
+    zip crate 9.9.0 的 `ZipFile::name()`（`src/types.rs:141-150`）**完全不看 UTF-8 flag**：
+      · `if let Ok(utf8) = std::str::from_utf8(raw) { utf8 } else { cp437 }`
+      · **从不尝试 GBK**
+    后果：GBK 条目名会被解成 CP437 乱码（实测 `元数据.json` → `╘¬╩²╛▌.json`）。
+    当前不影响功能（只找 ASCII 名），但：
+      · 若将来要读 **`metadata.json` / `元数据.json` / `manifest.json`** 之类
+        （xmind 有些版本把标题放在 metadata 里），GBK 名就读不到
+      · 若将来要**列出**条目名给用户看（比如「这个包里有什么」），会显示乱码
+
+  【结论 4】最阴的一种（E_dir_0x5c）：GBK 尾字节 0x5C 会被当成路径分隔符
+    中文 GBK 字符的第二字节范围含 0x5C（ASCII `\`），实测有 118 个汉字如此（如「乗」「俓」）。
+    实测 `base_name()` 仍能取到最后一段（因为 `rsplit` 取最后一段，`content.json` 在末尾），
+    **所以当前逻辑安全**。但这条对「按目录名分派」的逻辑是定时炸弹 ——
+    如果将来写 `name.split('/')` 后取中间段，就会把一个汉字劈成两半。
+
+  >>> 建议（给 T01，不是 1.7.2 的问题）：
+     1. fixture 补一份 **GBK 条目名 + 无 UTF-8 flag** 的 xmind（我造的 A_gbk_no_flag.xmind）
+        —— 现在的 3 份样本全是 flag 正确的，测不出这条路径
+     2. 加断言：该样本能解出 7 个节点（证明即使条目名乱码，`content.json` 也能找到）
+     3. 若将来要读 metadata：显式按「UTF-8 → GBK → CP437」三级回退，不要依赖 zip crate
+     4. 若将来要按目录名分派：**必须先按字节处理，不要按字符 split**，否则 0x5C 会劈字

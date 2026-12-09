@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>总纲</title>
+  </head>
+  <body>
+    <outline text="总纲" _note="不导入的备注">
+      <outline text="卷一">
+        <outline text="第一章 出发点"/>
+        <outline title="第二章 用 title 属性"/>
+      </outline>
+      <outline text="卷二">
+        <outline text=""/>
+      </outline>
+    </outline>
+  </body>
+</opml>

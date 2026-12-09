@@ -1,0 +1,592 @@
+// AI 接入：OpenAI 兼容 API（默认 DeepSeek 的接口地址），唯一联网功能
+// 配置持久化到 数据目录/ai.json；API Key 由用户自己填，出厂为空（开发机上可由环境变量注入，仅 debug）
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct AiConfig {
+    pub provider: String,
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+    #[serde(default)]
+    pub thinking_model: Option<String>,
+    /// OpenAI 系思考强度：low / medium / high（文档 01 第 5.2 节，按平台原生标准暴露）
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
+    /// Gemini 系思考 token 预算（thinkingBudget）
+    #[serde(default)]
+    pub thinking_budget: Option<i64>,
+    #[serde(default)]
+    pub price_per_token: Option<f64>,
+    #[serde(default)]
+    pub balance: Option<f64>,
+    /// 本地累计的 token 消耗（文档 01 第 5.3 节）
+    #[serde(default)]
+    pub tokens_prompt: i64,
+    #[serde(default)]
+    pub tokens_completion: i64,
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        // 1.6.0 #2：出厂**全空配置**——新装软件不预置任何「已配置好」的模型，
+        // 用户在「设置 → AI 接入」从 0 添加。旧用户已有 ai.json 照常读取，不受影响。
+        // 出厂也不带任何 API Key（2026-12-08 用户要求）；开发机上可由环境变量注入（仅 debug 构建）。
+        Self {
+            provider: String::new(),
+            base_url: String::new(),
+            api_key: String::new(),
+            model: String::new(),
+            thinking_model: None,
+            reasoning_effort: None,
+            thinking_budget: None,
+            price_per_token: None,
+            balance: None,
+            tokens_prompt: 0,
+            tokens_completion: 0,
+        }
+    }
+}
+
+/// 思考能力的调节方式（文档 01 第 5.2 节）：按各家平台原生标准暴露，不支持的模型不显示该项。
+///
+/// - `effort`：OpenAI 系 `reasoning_effort`（low / medium / high）
+/// - `budget`：Gemini 系 `thinkingBudget`（思考 token 预算）
+/// - `model`：DeepSeek / Kimi 靠「推理模型 / 快速模型」切换
+/// - `none`：该平台没有统一标准，不显示
+pub fn thinking_kind(base_url: &str, model: &str) -> &'static str {
+    // 1.6.0 #2：空接口地址（出厂全空配置）直接判为无思考标准
+    if base_url.trim().is_empty() {
+        return "none";
+    }
+    let host = base_url.to_ascii_lowercase();
+    let name = model.to_ascii_lowercase();
+    if host.contains("generativelanguage") || host.contains("googleapis") || name.contains("gemini") {
+        "budget"
+    } else if host.contains("deepseek") || name.contains("deepseek") {
+        "model"
+    } else if host.contains("moonshot") || name.contains("kimi") || name.starts_with("k2") {
+        "model"
+    } else if host.contains("openai")
+        || name.starts_with("gpt-")
+        || name.starts_with("o1")
+        || name.starts_with("o3")
+        || name.starts_with("o4")
+    {
+        "effort"
+    } else {
+        "none"
+    }
+}
+
+/// 只有 DeepSeek 提供官方余额查询接口（`GET /user/balance`）；其余平台手动维护余额。
+fn supports_balance_query(base_url: &str) -> bool {
+    base_url.to_ascii_lowercase().contains("deepseek")
+}
+
+pub struct AiService {
+    path: PathBuf,
+    config: std::sync::RwLock<AiConfig>,
+    client: reqwest::blocking::Client,
+}
+
+impl AiService {
+    pub fn new(data_dir: &Path, env_key: Option<String>) -> Self {
+        let path = data_dir.join("ai.json");
+        let mut config: AiConfig = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        if let Some(key) = env_key {
+            let key = key.trim().to_owned();
+            if !key.is_empty() && config.api_key.is_empty() {
+                config.api_key = key;
+                let _ = std::fs::create_dir_all(data_dir);
+                let _ = std::fs::write(&path, serde_json::to_string_pretty(&config).unwrap_or_default());
+            }
+        }
+        Self { path, config: std::sync::RwLock::new(config), client: reqwest::blocking::Client::new() }
+    }
+
+    fn persist(&self, cfg: &AiConfig) {
+        let _ = std::fs::write(&self.path, serde_json::to_string_pretty(cfg).unwrap_or_default());
+    }
+
+    pub fn get_config(&self) -> Value {
+        let cfg = self.config.read().unwrap();
+        let total = cfg.tokens_prompt + cfg.tokens_completion;
+        json!({
+            "provider": cfg.provider,
+            "baseUrl": cfg.base_url,
+            "hasKey": !cfg.api_key.is_empty(),
+            "model": cfg.model,
+            "thinkingModel": cfg.thinking_model,
+            "reasoningEffort": cfg.reasoning_effort,
+            "thinkingBudget": cfg.thinking_budget,
+            "thinkingKind": thinking_kind(&cfg.base_url, &cfg.model),
+            "pricePerToken": cfg.price_per_token,
+            "balance": cfg.balance,
+            "balanceQuery": supports_balance_query(&cfg.base_url),
+            "usage": { "prompt": cfg.tokens_prompt, "completion": cfg.tokens_completion, "total": total },
+            // 费用按用户填写的单价本地折算；没填单价就只给 token 量
+            "cost": cfg.price_per_token.map(|price| price * total as f64),
+        })
+    }
+
+    pub fn set_config(&self, body: &Value) -> Value {
+        let mut cfg = self.config.write().unwrap();
+        if let Some(v) = body["provider"].as_str() { cfg.provider = v.to_owned(); }
+        if let Some(v) = body["baseUrl"].as_str() {
+            // 1.6.0 #2：允许写空串——删光模型后要把后端配置一并清空
+            cfg.base_url = v.trim().to_owned();
+        }
+        if let Some(v) = body["apiKey"].as_str() { cfg.api_key = v.to_owned(); }
+        if let Some(v) = body["model"].as_str() { cfg.model = v.to_owned(); }
+        // 以下几项允许显式传 null 清空（用户不填就不显示）
+        if let Some(v) = body.get("thinkingModel") { cfg.thinking_model = v.as_str().map(str::to_owned); }
+        if let Some(v) = body.get("reasoningEffort") { cfg.reasoning_effort = v.as_str().map(str::to_owned); }
+        if let Some(v) = body.get("thinkingBudget") { cfg.thinking_budget = v.as_i64(); }
+        if let Some(v) = body.get("pricePerToken") { cfg.price_per_token = v.as_f64(); }
+        if let Some(v) = body.get("balance") { cfg.balance = v.as_f64(); }
+        if body["resetUsage"].as_bool() == Some(true) {
+            cfg.tokens_prompt = 0;
+            cfg.tokens_completion = 0;
+        }
+        self.persist(&cfg);
+        drop(cfg);
+        self.get_config()
+    }
+
+    /// 拉取当前接口下可用的模型列表（OpenAI 兼容 `GET /models`），供用户手动选择。
+    pub fn models(&self) -> Result<Value, String> {
+        let (api_key, base_url) = {
+            let cfg = self.config.read().unwrap();
+            (cfg.api_key.clone(), cfg.base_url.clone())
+        };
+        if api_key.is_empty() {
+            return Err("尚未接入 API，请先填写 API Key".into());
+        }
+        if base_url.trim().is_empty() {
+            return Err("尚未配置模型，请到 设置 → AI 接入 添加模型".into());
+        }
+        let url = format!("{}/models", base_url.trim_end_matches('/'));
+        let resp = self.client.get(&url).bearer_auth(&api_key).send().map_err(|e| format!("请求失败：{e}"))?;
+        let status = resp.status();
+        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        if !status.is_success() {
+            return Err(format!("接口返回错误（{status}）：{}", truncate(&text, 300)));
+        }
+        let parsed: Value = serde_json::from_str(&text).map_err(|e| format!("响应解析失败：{e}"))?;
+        let mut models: Vec<String> = parsed["data"]
+            .as_array()
+            .map(|rows| rows.iter().filter_map(|row| row["id"].as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        models.sort();
+        models.dedup();
+        Ok(json!({ "models": models }))
+    }
+
+    /// 查询余额：仅在平台提供官方余额接口时可用（目前只有 DeepSeek）。
+    pub fn balance(&self) -> Result<Value, String> {
+        let (api_key, base_url) = {
+            let cfg = self.config.read().unwrap();
+            (cfg.api_key.clone(), cfg.base_url.clone())
+        };
+        if api_key.is_empty() {
+            return Err("尚未接入 API，请先填写 API Key".into());
+        }
+        if !supports_balance_query(&base_url) {
+            return Err("当前接口没有官方余额查询，请在下方手动填写余额".into());
+        }
+        let url = format!("{}/user/balance", base_url.trim_end_matches('/'));
+        let resp = self.client.get(&url).bearer_auth(&api_key).send().map_err(|e| format!("请求失败：{e}"))?;
+        let status = resp.status();
+        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        if !status.is_success() {
+            return Err(format!("接口返回错误（{status}）：{}", truncate(&text, 300)));
+        }
+        let parsed: Value = serde_json::from_str(&text).map_err(|e| format!("响应解析失败：{e}"))?;
+        let info = &parsed["balance_infos"][0];
+        // DeepSeek 的金额是字符串（"110.00"）
+        let amount = info["total_balance"]
+            .as_str()
+            .and_then(|s| s.parse::<f64>().ok())
+            .or_else(|| info["total_balance"].as_f64())
+            .ok_or_else(|| "接口没有返回余额数字".to_string())?;
+        let currency = info["currency"].as_str().unwrap_or("").to_owned();
+        {
+            let mut cfg = self.config.write().unwrap();
+            cfg.balance = Some(amount);
+            self.persist(&cfg);
+        }
+        Ok(json!({ "balance": amount, "currency": currency }))
+    }
+
+    /// 1.6.0 #3：测试连接——对传入的 baseUrl/model 发一次最小 chat 请求（max_tokens=1）。
+    /// apiKey 为空时用后端已保存的 Key（一级列表对已存条目直接测）。
+    /// 只做连通性探测，不写盘、不累计 token 消耗。
+    pub fn test_connection(&self, body: &Value) -> Result<Value, String> {
+        let stored_key = self.config.read().unwrap().api_key.clone();
+        let base_url = body["baseUrl"].as_str().unwrap_or("").trim().to_owned();
+        let model = body["model"].as_str().unwrap_or("").trim().to_owned();
+        let key = body["apiKey"]
+            .as_str()
+            .map(str::trim)
+            .filter(|k| !k.is_empty())
+            .map(str::to_owned)
+            .unwrap_or(stored_key);
+        if base_url.is_empty() {
+            return Err("请先填写接口地址".into());
+        }
+        if model.is_empty() {
+            return Err("请先填写模型名".into());
+        }
+        if key.is_empty() {
+            return Err("请先填写 API Key".into());
+        }
+        let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
+        let payload = json!({
+            "model": model,
+            "messages": [{ "role": "user", "content": "ping" }],
+            "max_tokens": 1,
+        });
+        let resp = self
+            .client
+            .post(&url)
+            .bearer_auth(&key)
+            .json(&payload)
+            .timeout(std::time::Duration::from_secs(20))
+            .send()
+            .map_err(|e| format!("请求失败：{e}"))?;
+        let status = resp.status();
+        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        if !status.is_success() {
+            return Err(format!("API 返回错误（{status}）：{}", truncate(&text, 300)));
+        }
+        // 有的中转站返回 200 但内容是错误 JSON；只要不是合法 chat 响应也算失败
+        let parsed: Value = serde_json::from_str(&text).map_err(|e| format!("响应解析失败：{e}"))?;
+        if parsed["choices"].as_array().is_none() {
+            let msg = parsed["error"]["message"].as_str().unwrap_or("");
+            return Err(if msg.is_empty() {
+                "接口返回了非对话响应，请检查接口地址与模型名".to_string()
+            } else {
+                format!("接口返回错误：{}", truncate(msg, 300))
+            });
+        }
+        Ok(json!({ "ok": true }))
+    }
+
+    pub fn chat(&self, body: &Value) -> Result<Value, String> {
+        let (api_key, base_url, model, effort, budget) = {
+            let cfg = self.config.read().unwrap();
+            (
+                cfg.api_key.clone(),
+                cfg.base_url.clone(),
+                cfg.model.clone(),
+                cfg.reasoning_effort.clone(),
+                cfg.thinking_budget,
+            )
+        };
+        // 1.6.0 #2：出厂全空配置——先分辨「没配模型」和「没填 Key」
+        if base_url.trim().is_empty() || model.trim().is_empty() {
+            return Err("尚未配置模型，请到 设置 → AI 接入 添加模型".into());
+        }
+        if api_key.is_empty() {
+            return Err("尚未接入 API，请在设置里填写 API Key".into());
+        }
+        let messages = body["messages"].clone();
+        if messages.is_null() || messages.as_array().is_none_or(Vec::is_empty) {
+            return Err("缺少对话内容".into());
+        }
+        let model = body["model"].as_str().unwrap_or(&model).to_owned();
+        let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
+        let mut payload = json!({
+            "model": model,
+            "messages": messages,
+            "temperature": body["temperature"].as_f64().unwrap_or(0.7),
+        });
+        // 思考能力：只在用户显式设置过时才附带，避免给不支持的接口塞未知字段
+        match thinking_kind(&base_url, &model) {
+            "effort" => {
+                if let Some(value) = effort.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+                    payload["reasoning_effort"] = json!(value);
+                }
+            }
+            "budget" => {
+                if let Some(value) = budget {
+                    // Gemini 的 OpenAI 兼容接口：思考配置走 google.thinking_config
+                    payload["google"] = json!({ "thinking_config": { "thinking_budget": value } });
+                }
+            }
+            _ => {}
+        }
+        // 1.8.0：可选超时。只在本分支显式传 timeoutMs 时生效，缺省 = 不设超时，
+        // 保证既有入口（提取章纲 / 校对 / 生成正文，可能确实需要 >120s）行为 100% 不变。
+        // 脑图转换每次分支调用传 45000，让「用户点了中断」最迟 45s 内不再有写入
+        // —— Tauri invoke 没有 AbortSignal，在途 HTTP 只能靠这一侧超时释放线程。
+        let timeout = body["timeoutMs"]
+            .as_u64()
+            .map(|ms| ms.clamp(5_000, 180_000));
+        let mut req = self.client.post(&url).bearer_auth(&api_key).json(&payload);
+        if let Some(ms) = timeout {
+            req = req.timeout(std::time::Duration::from_millis(ms));
+        }
+        let resp = req.send().map_err(|e| {
+            // 超时单独给一句可读文案：reqwest 原生的 "operation timed out" 用户看不懂，
+            // 而且转换页要把「这个分支超时了」和其它失败区分开
+            if e.is_timeout() {
+                format!(
+                    "请求超时（{} 秒），该分支已跳过",
+                    timeout.unwrap_or(0) / 1000
+                )
+            } else {
+                format!("请求失败：{e}")
+            }
+        })?;
+        let status = resp.status();
+        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        if !status.is_success() {
+            return Err(format!("API 返回错误（{status}）：{}", truncate(&text, 300)));
+        }
+        let parsed: Value = serde_json::from_str(&text).map_err(|e| format!("响应解析失败：{e}"))?;
+        let content = parsed["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap_or("")
+            .to_owned();
+        // 本地累计 token 消耗（文档 01 第 5.3 节）
+        let usage = parsed["usage"].clone();
+        let prompt_tokens = usage["prompt_tokens"].as_i64().unwrap_or(0);
+        let completion_tokens = usage["completion_tokens"].as_i64().unwrap_or(0);
+        if prompt_tokens > 0 || completion_tokens > 0 {
+            let mut cfg = self.config.write().unwrap();
+            cfg.tokens_prompt += prompt_tokens;
+            cfg.tokens_completion += completion_tokens;
+            self.persist(&cfg);
+        }
+        Ok(json!({ "content": content, "usage": usage }))
+    }
+}
+
+fn truncate(s: &str, n: usize) -> String {
+    let mut c: String = s.chars().take(n).collect();
+    if s.chars().count() > n {
+        c.push('…');
+    }
+    c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thinking_kind_follows_platform() {
+        assert_eq!(thinking_kind("https://api.deepseek.com", "deepseek-chat"), "model");
+        assert_eq!(thinking_kind("https://api.openai.com/v1", "gpt-5"), "effort");
+        assert_eq!(thinking_kind("https://api.openai.com/v1", "o3-mini"), "effort");
+        assert_eq!(
+            thinking_kind("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+            "budget"
+        );
+        assert_eq!(thinking_kind("https://api.moonshot.cn/v1", "kimi-latest"), "model");
+        // 没有统一标准的平台不显示该项
+        assert_eq!(thinking_kind("https://open.bigmodel.cn/api/paas/v4", "glm-4-plus"), "none");
+        assert_eq!(thinking_kind("https://api.x.ai/v1", "grok-4"), "none");
+    }
+
+    #[test]
+    fn only_deepseek_offers_balance_query() {
+        assert!(supports_balance_query("https://api.deepseek.com"));
+        assert!(!supports_balance_query("https://api.openai.com/v1"));
+    }
+
+    /// 1.6.0 #2：出厂配置全空，新装用户不看到任何预置模型
+    #[test]
+    fn default_config_is_blank() {
+        let cfg = AiConfig::default();
+        assert!(cfg.provider.is_empty());
+        assert!(cfg.base_url.is_empty());
+        assert!(cfg.api_key.is_empty());
+        assert!(cfg.model.is_empty());
+        assert!(cfg.thinking_model.is_none());
+        // 空接口地址容错：思考标准判 none
+        assert_eq!(thinking_kind("", ""), "none");
+        assert_eq!(thinking_kind("   ", "deepseek-chat"), "none");
+    }
+
+    /// 1.6.0 #3：测试连接的入参校验（不发网络请求的分支）
+    #[test]
+    fn test_connection_validates_inputs() {
+        let dir = std::env::temp_dir().join(format!("tw-ai-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        assert!(service.test_connection(&json!({})).unwrap_err().contains("接口地址"));
+        assert!(service.test_connection(&json!({ "baseUrl": "https://api.deepseek.com" })).unwrap_err().contains("模型名"));
+        assert!(service
+            .test_connection(&json!({ "baseUrl": "https://api.deepseek.com", "model": "deepseek-chat" }))
+            .unwrap_err()
+            .contains("API Key"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn config_roundtrips_and_clears_optional_fields() {
+        let dir = std::env::temp_dir().join(format!("tw-ai-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+
+        let saved = service.set_config(&json!({
+            "baseUrl": "https://api.deepseek.com",
+            "model": "deepseek-reasoner",
+            "pricePerToken": 0.000002,
+            "balance": 12.5,
+            "reasoningEffort": "high",
+            "thinkingBudget": 2048,
+        }));
+        assert_eq!(saved["model"], "deepseek-reasoner");
+        assert_eq!(saved["usage"]["total"], 0);
+        assert_eq!(saved["cost"], 0.0);
+        assert_eq!(saved["thinkingKind"], "model");
+
+        // 显式传 null 清空
+        let cleared = service.set_config(&json!({ "pricePerToken": null, "balance": null, "reasoningEffort": null, "thinkingBudget": null }));
+        assert!(cleared["pricePerToken"].is_null());
+        assert!(cleared["balance"].is_null());
+        assert!(cleared["cost"].is_null());
+        assert!(cleared["reasoningEffort"].is_null());
+        assert!(cleared["thinkingBudget"].is_null());
+
+        // 重新读盘，字段还在
+        let reopened = AiService::new(&dir, None);
+        assert_eq!(reopened.get_config()["model"], "deepseek-reasoner");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn usage_accumulates_and_cost_is_derived() {
+        let dir = std::env::temp_dir().join(format!("tw-ai-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        service.set_config(&json!({ "pricePerToken": 0.001 }));
+        {
+            let mut cfg = service.config.write().unwrap();
+            cfg.tokens_prompt = 1000;
+            cfg.tokens_completion = 500;
+            service.persist(&cfg);
+        }
+        let config = service.get_config();
+        assert_eq!(config["usage"]["total"], 1500);
+        assert_eq!(config["cost"], 1.5);
+        let reset = service.set_config(&json!({ "resetUsage": true }));
+        assert_eq!(reset["usage"]["total"], 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 起一个只睡不答的本地 HTTP 服务，专门用来证伪「timeoutMs 生效」这条防御。
+    ///
+    /// **为什么必须真起一个慢服务**（《1.8.0-架构设计》§7 T03 评审重点第一条）：
+    /// 「设了 timeout 就等于超时生效」是最典型的假绿 —— 测试看起来在验超时，
+    /// 实际上请求一直是快的，`.timeout()` 有没有被调用完全看不出来。
+    /// 只有让对端**真的不答**，才能区分「代码没写」和「写了但没接上」。
+    ///
+    /// 返回 (监听地址, 关停句柄)。端口交给系统分配（`127.0.0.1:0`），避免并行测试抢端口。
+    fn slow_server(delay: std::time::Duration) -> (String, std::thread::JoinHandle<()>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("绑定本地端口失败");
+        let addr = format!("http://{}", listener.local_addr().unwrap());
+        listener
+            .set_nonblocking(true)
+            .expect("设置非阻塞失败");
+        let handle = std::thread::spawn(move || {
+            let start = std::time::Instant::now();
+            // 存活窗口 = delay + 5s，避免测试失败时线程永不退出
+            let window = delay + std::time::Duration::from_secs(5);
+            while start.elapsed() < window {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        // 必须把请求读完再睡，否则客户端会看到 RST 而不是超时
+                        let mut buf = [0u8; 4096];
+                        stream.set_nonblocking(false).ok();
+                        let _ = stream.read(&mut buf);
+                        std::thread::sleep(delay);
+                        // 睡醒后若客户端已经走了，写会失败，忽略即可
+                        let _ = stream.write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}",
+                        );
+                        let _ = stream.flush();
+                    }
+                    Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        (addr, handle)
+    }
+
+    /// 前提：`timeoutMs` 是**可选**的，不传必须完全不设超时（既有 AI 入口不能受影响）。
+    /// 这条测的是「不传 → 慢服务也能等到」，与下面那条配对，两条一起才能证明这个参数是
+    /// 真的按需生效，而不是「永远有个默认超时」或「永远没超时」。
+    #[test]
+    fn chat_without_timeout_ms_waits_for_slow_server() {
+        let (addr, handle) = slow_server(std::time::Duration::from_millis(900));
+        let dir = std::env::temp_dir().join(format!("tw-ai-t-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" }));
+
+        let started = std::time::Instant::now();
+        let result = service.chat(&json!({ "messages": [{ "role": "user", "content": "hi" }] }));
+        let elapsed = started.elapsed();
+
+        assert!(result.is_ok(), "不传 timeoutMs 时不该失败：{result:?}");
+        assert!(
+            elapsed >= std::time::Duration::from_millis(800),
+            "没等到慢服务应答就返回了（{elapsed:?}），说明悄悄设了默认超时"
+        );
+        let _ = handle.join();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 证伪「timeoutMs 生效」：对端拖 8 秒，传 5000ms 超时，必须**在 8 秒之前**以超时文案失败。
+    /// 若把 `.timeout()` 那行删掉，这条会等满 8 秒并成功，断言立刻变红 —— 这正是我们要的
+    /// 「能证明防御存在的测试」。
+    ///
+    /// **为什么两端留 3 秒余量**（第一版踩到）：对端睡 5s、超时也 5000ms 时，两者在 5.009s
+    /// 撞在一起，断言 `elapsed < 5s` 被时序抖动打成失败 —— 看起来像「超时没生效」，
+    /// 实际是测试参数选得太紧，证不出任何东西。超时类测试**对端必须比超时明显更慢**，
+    /// 让「失败得早」这个结论有余量，否则测的是调度精度不是被测代码。
+    #[test]
+    fn chat_with_timeout_ms_fails_fast_on_slow_server() {
+        let (addr, handle) = slow_server(std::time::Duration::from_secs(8));
+        let dir = std::env::temp_dir().join(format!("tw-ai-t-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" }));
+
+        let started = std::time::Instant::now();
+        // 5000 是 clamp 下限，等于「允许的最短超时」
+        let result = service.chat(&json!({
+            "messages": [{ "role": "user", "content": "hi" }],
+            "timeoutMs": 5000,
+        }));
+        let elapsed = started.elapsed();
+
+        let err = result.expect_err("超时应当失败，但请求成功了");
+        assert!(
+            err.contains("超时"),
+            "错误文案应说明是超时（用户能看懂），实得：{err}"
+        );
+        // 对端 8s，超时 5s：只要在 7s 内返回就说明超时确实抢先了，留 2s 抖动余量
+        assert!(
+            elapsed < std::time::Duration::from_secs(7),
+            "必须在 7 秒内失败（超时 5s / 对端 8s），实际用了 {elapsed:?}"
+        );
+        let _ = handle.join();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

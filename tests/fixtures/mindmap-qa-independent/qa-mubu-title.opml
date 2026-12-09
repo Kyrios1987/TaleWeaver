@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>幕布-仅 title 属性</title></head>
+  <body>
+    <outline title="雾港" _note="备注不导入">
+      <outline title="第一卷 潮汐">
+        <outline title="第一场 雨夜">
+          <outline title="沈砚舟"/>
+          <outline title="" title2="不该取"/>
+        </outline>
+        <outline title="第二场 码头"/>
+      </outline>
+      <outline title="第二卷 灯塔"/>
+    </outline>
+  </body>
+</opml>

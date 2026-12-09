@@ -1,0 +1,1 @@
+ALTER TABLE revisions ADD COLUMN label TEXT NOT NULL DEFAULT '';

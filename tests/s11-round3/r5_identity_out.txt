@@ -1,0 +1,63 @@
+==============================================================================
+r5_identity · 恒等式 ① / ② + 外键穷举（PRAGMA，非 grep）
+==============================================================================
+
+[1] 表总数 = 15（文档说 15）
+  ✅ 表数 == 15  [15]
+
+[2] 有外键的表 7 张：['autosave_state', 'branch_heads', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']
+    无外键的表 8 张：['branches', 'content_objects', 'edit_time', 'manuscript_groups', 'migration_history', 'planning_state', 'project_info', 'writing_days']
+  ✅ 有外键表数 == 7  [7]
+  ✅ 无外键表数 == 8  [8]
+  ✅ 7 + 8 == 15
+  ✅ 有外键集合与已知实测值逐项一致
+
+[3] 外键计数两个口径：行数 24 / 约束数 18
+  ✅ PRAGMA 行数 == 24  [24]
+  ✅ 去重 id 的约束数 == 18  [18]
+  ✅ 两者不相等（若相等，「口径」这条讨论就是空的）  [24 vs 18]
+
+    逐表明细（行数 / 约束数）：
+      autosave_state         3 行 / 3 约束   ✅
+      branch_heads           3 行 / 1 约束   ✅
+      documents              2 行 / 2 约束   ✅
+      history_baselines      2 行 / 2 约束   ✅
+      manuscript_counts      2 行 / 2 约束   ✅
+      operation_receipts     6 行 / 4 约束   ✅
+      revisions              6 行 / 4 约束   ✅
+
+[4] branch_heads 的外键实际指向（任务 2 的验收点）
+    行数 3，指向的父表 = ['revisions']
+  ✅ branch_heads 只引用 revisions（完全不引用 documents）
+  ✅ branch_heads 不是 documents 的**直接从表**（上一版把它列进「依赖 documents 的 6 张」是错的）
+
+[5] 直接引用 documents 的表（任务 2 说的「六张」）
+    实测：['autosave_state', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']（6 张）
+  ✅ 六张 == autosave_state / documents(自引用) / history_baselines / manuscript_counts / operation_receipts / revisions
+  ✅ branch_heads 不在其中
+
+[6] 恒等式 ①：「有外键的表集合」== 「被删的表集合」
+    有外键 = ['autosave_state', 'branch_heads', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']
+    骨架 7 条 DELETE = ['autosave_state', 'branch_heads', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']
+  ✅ 两个集合相等（一个不多一个不少）
+
+[7] 恒等式 ②：逐条删，每步验「指向我的行是否已空」
+      1. DELETE operation_receipts     ✅  入边未清=无  fk=干净
+      2. DELETE branch_heads           ✅  入边未清=无  fk=干净
+      3. DELETE revisions              ✅  入边未清=无  fk=干净
+      4. DELETE history_baselines      ✅  入边未清=无  fk=干净
+      5. DELETE manuscript_counts      ✅  入边未清=无  fk=干净
+      6. DELETE autosave_state         ✅  入边未清=无  fk=干净
+      7. DELETE documents              ✅  入边未清=无  fk=干净
+  ✅ 恒等式 ② 成立：存在一个顺序，使每张表被删时入边已空
+
+[8] 反向验证（证明顺序是硬约束，不是「碰巧能过」）
+  ✅ 错序「documents 提前（revisions 还在）」被外键拦住  [FOREIGN KEY constraint failed]
+  ✅ 错序「只删 revisions（heads + receipts 都在）」被外键拦住  [FOREIGN KEY constraint failed]
+  ✅ 错序「只清 branch_heads 后删 revisions（receipts 还在）」被外键拦住  [FOREIGN KEY constraint failed]
+  ✅ 错序「只清 operation_receipts 后删 revisions（heads 还在）」被外键拦住  [FOREIGN KEY constraint failed]
+  ✅ 两条入边都清空后 revisions 可以删（证明「两条」不是猜的）
+
+==============================================================================
+全部通过（0 失败）
+==============================================================================

@@ -1,0 +1,141 @@
+{
+  "exe": "C:\\Users\\1\\WorkBuddy\\spaces\\2026_12_06_03-58-59\\taleweaver\\src-tauri\\target\\release\\TaleWeaver.exe",
+  "at": "2026-12-09T16:52:08.009Z",
+  "pass": 19,
+  "fail": 3,
+  "total": 22,
+  "results": [
+    {
+      "id": "⓿",
+      "title": "被测 exe 含 /mindmap/parse 路由",
+      "pass": true,
+      "detail": "正例可调用（解析成功）"
+    },
+    {
+      "id": "①-1",
+      "title": "XMind 新版(content.json) 逐节点前序比对",
+      "pass": true,
+      "detail": "11 节点 / 深度 6 / format=xmind"
+    },
+    {
+      "id": "①-1s",
+      "title": "XMind 新版(content.json) stats(nodes,maxDepth)",
+      "pass": true,
+      "detail": "nodes=11(期望11) maxDepth=6(期望6)"
+    },
+    {
+      "id": "①-2",
+      "title": "XMind 旧版(content.xml) 逐节点前序比对",
+      "pass": true,
+      "detail": "8 节点 / 深度 4 / format=xmind"
+    },
+    {
+      "id": "①-2s",
+      "title": "XMind 旧版(content.xml) stats(nodes,maxDepth)",
+      "pass": true,
+      "detail": "nodes=8(期望8) maxDepth=4(期望4)"
+    },
+    {
+      "id": "①-3",
+      "title": "FreeMind .mm 逐节点前序比对",
+      "pass": true,
+      "detail": "11 节点 / 深度 6 / format=freemind"
+    },
+    {
+      "id": "①-3s",
+      "title": "FreeMind .mm stats(nodes,maxDepth)",
+      "pass": true,
+      "detail": "nodes=11(期望11) maxDepth=6(期望6)"
+    },
+    {
+      "id": "①-4",
+      "title": "OPML 幕布形态 逐节点前序比对",
+      "pass": false,
+      "detail": "format=opml(期望opml) texts=期望[\"雾港\",\"第一卷 潮汐\",\"第一场 雨夜\",\"沈砚舟\",\"用 title 属性的节点\",\"\",\"第二场 码头\",\"第二卷 灯塔\"] 实得[\"雾港\",\"第一卷 潮汐\",\"第一场 雨夜\",\"沈砚舟\",\"\",\"\",\"第二场 码头\",\"第二卷 灯塔\"] depth=OK"
+    },
+    {
+      "id": "①-4s",
+      "title": "OPML 幕布形态 stats(nodes,maxDepth)",
+      "pass": true,
+      "detail": "nodes=8(期望8) maxDepth=4(期望4)"
+    },
+    {
+      "id": "②",
+      "title": ".mm 空 TEXT 节点保留为空串、不丢弃",
+      "pass": true,
+      "detail": "空串节点 1 个（期望 1），总节点 11（期望 11）"
+    },
+    {
+      "id": "③-a",
+      "title": "> 64MB 报明确错误",
+      "pass": true,
+      "detail": "输入无效：脑图文件超过 64 MB 上限"
+    },
+    {
+      "id": "③-b",
+      "title": "空文件报明确错误",
+      "pass": true,
+      "detail": "输入无效：这个文件是空文件"
+    },
+    {
+      "id": "④-a",
+      "title": "截断的 xmind → 明确错误文案",
+      "pass": true,
+      "detail": "输入无效：无法解析该文件，可能已损坏或不是有效的 XMind / FreeMind / OPML 文件"
+    },
+    {
+      "id": "④-b",
+      "title": "zip 内无 content.json/xml → 明确错误文案",
+      "pass": true,
+      "detail": "输入无效：无法解析该文件，可能已损坏或不是有效的 XMind / FreeMind / OPML 文件"
+    },
+    {
+      "id": "④-c",
+      "title": "纯文本改名 .opml → 明确错误文案",
+      "pass": true,
+      "detail": "输入无效：无法解析该文件，可能已损坏或不是有效的 XMind / FreeMind / OPML 文件"
+    },
+    {
+      "id": "④-d",
+      "title": "XML 首标签既非 map 也非 opml → 明确错误文案",
+      "pass": true,
+      "detail": "输入无效：无法解析该文件，可能已损坏或不是有效的 XMind / FreeMind / OPML 文件"
+    },
+    {
+      "id": "⑤",
+      "title": "解析成功但树为空 → 明确提示",
+      "pass": false,
+      "detail": "{\"format\":\"xmind\",\"layoutHint\":null,\"root\":{\"children\":[],\"text\":\"\"},\"stats\":{\"maxDepth\":1,\"multiCanvas\":1,\"nodes\":1,\"textsOver20\":0,\"truncatedDepth\":0}}"
+    },
+    {
+      "id": "⑥-a",
+      "title": ".mm 内容改名 .xmind 仍能解析（嗅探正例）",
+      "pass": true,
+      "detail": "format=freemind"
+    },
+    {
+      "id": "⑥-b",
+      "title": ".xmind 内容改名 .opml 仍能解析",
+      "pass": true,
+      "detail": "format=xmind"
+    },
+    {
+      "id": "⑦-a",
+      "title": "70 层超深 → 折叠/截断而非爆栈",
+      "pass": true,
+      "detail": "maxDepth=64 truncatedDepth=7（期望深度≤64 或 truncatedDepth>0）"
+    },
+    {
+      "id": "⑦-b",
+      "title": "25000 节点超限 → 拒绝而非撑爆",
+      "pass": true,
+      "detail": "输入无效：这个脑图节点太多，超过 2 万个上限"
+    },
+    {
+      "id": "⑧",
+      "title": "路径不存在 → not_found",
+      "pass": false,
+      "detail": "找不到要导入的脑图文件"
+    }
+  ]
+}

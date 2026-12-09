@@ -1,0 +1,126 @@
+==============================================================================
+P2-0 · 有外键的表到底几张 / 外键几条第（对齐 §11.0 事实 2 的「6 张」）
+==============================================================================
+  有外键的表 = 7 张：['autosave_state', 'branch_heads', 'documents', 'history_baselines', 'manuscript_counts', 'operation_receipts', 'revisions']
+  外键条数 = 24 条
+  ✅ §11.0「6 张外键表」措辞：实测 7 张（含 documents 自身）  —— 「6」若指「依赖 chapter 的从表」则成立，但字面不对
+  ✅ 全部外键均无 ON DELETE CASCADE  （24 条全 NO ACTION，『grep -c CASCADE = 0』成立）
+
+==============================================================================
+P2-S1 · 真实库规模 purge（4 章 / 2 卷 / 10 rev / 40 obj / 57 回执）
+==============================================================================
+  建库完成：{'documents': 4, 'manuscript_groups': 2, 'revisions': 10, 'branch_heads': 0, 'operation_receipts': 57, 'history_baselines': 4, 'manuscript_counts': 4, 'autosave_state': 4, 'content_objects': 40, 'migration_history': 7, 'project_info': 1, 'planning_state': 1, 'edit_time': 1, 'writing_days': 1, 'branches': 1}
+  content_objects=40  回执=57  revisions=10
+  ✅ purge 执行成功（无外键报错）
+  purge 后：{'documents': 0, 'manuscript_groups': 0, 'revisions': 0, 'branch_heads': 0, 'operation_receipts': 0, 'history_baselines': 0, 'manuscript_counts': 0, 'autosave_state': 0, 'content_objects': 0, 'migration_history': 7, 'project_info': 1, 'planning_state': 1, 'edit_time': 1, 'writing_days': 1, 'branches': 1}
+  ✅ documents 清零  4→0
+  ✅ manuscript_groups 清零  2→0
+  ✅ revisions 清零  10→0
+  ✅ operation_receipts 清零  57→0
+  ✅ content_objects 清零（GC 回收 40）  40→0
+  ✅ 返回 removed.groups = 原卷数  {'groups': 2, 'documents': 4, 'releasedDocuments': 0}
+  ✅ 返回 removed.documents = 原章数  {'groups': 2, 'documents': 4, 'releasedDocuments': 0}
+  ✅ 返回 removed.releasedDocuments = 0（purge 不释放）  {'groups': 2, 'documents': 4, 'releasedDocuments': 0}
+  ✅ foreign_key_check 无违规（#5）  []
+  ✅ 6 张元数据表不变（#4）  mh=7 pi=1 ps=1 et=1 wd=1 br=1
+
+==============================================================================
+P2-S2 · 200 章 / 20 卷 / 1000 revision / 200 对象 —— 语句数 / 耗时
+==============================================================================
+  建库完成：docs=200 groups=20 rev=1000 obj=200
+  purge+重建 200 章耗时 = 9 ms
+  ✅ 耗时 < 2000 ms（#15）  9 ms（文档说 595 ms release）
+  写语句总数 = 428，其中 DELETE = 208
+  ✅ 结构表 DELETE = 7 条（不含卷与 GC）  实测结构表 7 条 + 卷 1 + GC 200 = 总 208 条
+  purge 后：docs=200 groups=20 rev=0 obj=0
+  ✅ 回收 200 个对象  0
+  ✅ foreign_key_check 无违规  []
+  ✅ 新建 20 卷 / 200 章  docs=200 groups=20
+  ✅ 元数据表不变
+
+==============================================================================
+P2-S3 · keep 三写法对比（架构师 vs 我的旧建议 vs 修正版）
+==============================================================================
+  场景：2 卷各 2 章（A 卷 sort=0 / B 卷 sort=1）+ 2 条原有未归属章（sort 0/1）
+
+  [A] 上一版（无 WHERE）→ ['原有甲', '原有乙', 'A-1', 'A-2', 'B-1', 'B-2']
+      原有甲的 sort = 2   原有乙的 sort = 3
+      ❌ 原有未归属章被推走
+
+  [C] 我上一轮的旧建议（WHERE + ORDER BY sort_order）→ ['原有甲', '原有乙', 'B-1', 'A-1', 'A-2', 'B-2']
+  ✅ C（上一轮我的错修法）确实卷内交错 —— 预期失败，用来反证 D 正确  A 位置=[3, 4] B 位置=[2, 5]
+
+  [D] 文档现版本（WHERE + LEFT JOIN + coalesce + 卷序）→ ['原有甲', '原有乙', 'A-1', 'A-2', 'B-1', 'B-2']
+      返回 removed = {'groups': 2, 'documents': 0, 'releasedDocuments': 4}
+  ✅ D 的序列 = 原有甲,原有乙,A-1,A-2,B-1,B-2（#16）  ['原有甲', '原有乙', 'A-1', 'A-2', 'B-1', 'B-2']
+  ✅ D 不动原有未归属章 sort：原有甲=0 / 原有乙=1（#9/#22）  [('原有甲', 0, None), ('原有乙', 1, None), ('A-1', 2, None), ('A-2', 3, None), ('B-1', 4, None), ('B-2', 5, None)]
+  ✅ D 的 releasedDocuments = 4（只数卷内章）  {'groups': 2, 'documents': 0, 'releasedDocuments': 4}
+  ✅ D 的 removed.documents = 0（keep 不删章）  {'groups': 2, 'documents': 0, 'releasedDocuments': 4}
+  ✅ D 的 removed.groups = 2  {'groups': 2, 'documents': 0, 'releasedDocuments': 4}
+  ✅ D 后 docs/rev/obj 数量全等（#8）  {'documents': 6, 'revisions': 6, 'content_objects': 6}
+  ✅ D 后所有章 group_id IS NULL
+  ✅ D 后 foreign_key_check 无违规（#10）  []
+  ✅ N1 keep 下 documentId 不变（6 个 id 全在）  6 个
+
+  [S6] keep 遇脏数据：group_id='gZZZ'（卷不存在，外键曾被关闭可产生）
+  ✅ #23 LEFT JOIN 兜住脏数据章（不漏）  前 7 章 → 后 7 章，序列 ['原有甲', '原有乙', 'A-1', 'A-2', 'B-1', 'B-2', '脏章']
+  ✅ #23 脏数据章被释放后不留悬空 group_id  仍非 NULL 的 = 0
+  ✅ #23 releasedDocuments = 5（4 卷内 + 1 脏）  {'groups': 2, 'documents': 0, 'releasedDocuments': 5}
+  ✅ #23 foreign_key_check 无违规  []
+      对照组 JOIN 取到 4 条（LEFT JOIN 取到 5 条）→ JOIN 漏 1 条 ✅ 印证文档
+  ✅ 对照组 JOIN 确实漏掉脏数据章  4 条
+
+==============================================================================
+P2-S4 · 双分支：branch_id 过滤能不能照抄 delete_group（#17）
+==============================================================================
+  场景：分支 b1/b2，同一 document 各一条 revision（真实库形态：主分支 + 一条副分支）
+
+  [错] 照抄 delete_group：每张表都加 branch_id='b1' 过滤
+      实测 → ❌ IntegrityError: FOREIGN KEY constraint failed
+  ✅ 加 branch_id 过滤 → 外键报错（印证架构师 §11.0 事实 4）  FOREIGN KEY constraint failed
+      文档现版本（整表删）→ ✅ 成功，removed={'groups': 1, 'documents': 1, 'releasedDocuments': 0}
+  ✅ #17 双分支库 purge 不报外键错
+  ✅ 双分支 purge 后 revisions 清零（b2 的也被删）
+  ✅ 双分支 purge 后分支表不动（branches=2）
+  ✅ 双分支 purge 后 foreign_key_check 无违规  []
+
+==============================================================================
+P2-S5 · documents 3 层父子 + revisions 成链（#18 / #19 / N10）
+==============================================================================
+  ✅ 建库：3 层父子 + 3 条成链 revision
+
+  [a] 逐条按 id 删 documents，父→子→孙顺序（故意错序）
+  ✅ 父先于子删 → FOREIGN KEY constraint failed（印证 §11.0 事实 3）  FOREIGN KEY constraint failed
+  [b] 逐条删，孙→子→父顺序
+  ✅ 孙→子→父删 → 成功（印证「反向顺序可以」）
+  [c] 逐条按 id 删 revisions，父先于子（成链）
+  ✅ revisions 父先于子删 → FOREIGN KEY constraint failed（新增结构事实 1）  FOREIGN KEY constraint failed
+  [d] revisions 整批按 document_id 删（文档推荐写法）
+  ✅ 整批 WHERE document_id 删 → 成功（这就是 delete_group 用 document_id 筛的原因）
+  [e] 文档骨架：整表 DELETE + 3 层父子 + 成链 revision（#18 / #19 / N10）
+  ✅ #18 documents 3 层父子 purge 不报外键错（整表 DELETE）
+  ✅ #19 revisions 成链 purge 不报外键错
+  ✅ N10 3 层父子 + 成链 purge 后 fk_check 无违规  []
+  ✅ N10 后 documents 清零
+  ✅ N10 后 content_objects 清零
+
+==============================================================================
+P2-S7 · 校验失败四种：库完全不动（#21）
+==============================================================================
+  ✅ 空标题（卷） → 报错且库不动  err=ValueError: 请输入名称
+  ✅ 超 100 字（章） → 报错且库不动  err=ValueError: 名称最多 100 个字符
+  ✅ 缺 rebuild.text → 报错且库不动  err=ValueError: 请先选择正文如何处理
+  ✅ 坏 mode → 报错且库不动  err=ValueError: 玩法无效
+
+==============================================================================
+P2-S8 · append 模式（rebuild=false）不删任何东西
+==============================================================================
+  ✅ append 不删 documents  1 → 4（+3 新章）
+  ✅ append 不删 manuscript_groups  1 → 2（+1 新卷）
+  ✅ append 不做 GC（content_objects 不变）  1 → 1
+  ✅ append 返回 removed 全 0  {'groups': 0, 'documents': 0, 'releasedDocuments': 0}
+  ✅ append 后 fk_check 无违规  []
+
+==============================================================================
+P2 汇总：0 条失败
+==============================================================================

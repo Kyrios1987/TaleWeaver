@@ -1,0 +1,2380 @@
+{
+  "generatedAt": "2026-12-09T16:16:46.548Z",
+  "radius": 8,
+  "clampMargin": 4,
+  "themes": {
+    "default": {
+      "name": "默认",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              224,
+              86,
+              124
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              224,
+              86,
+              124
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              243,
+              241,
+              236
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "porcelain": {
+      "name": "瓷白",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              29,
+              78,
+              216
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              29,
+              78,
+              216
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "xuan-paper": {
+      "name": "宣纸",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              43,
+              38,
+              34
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              255,
+              252,
+              246
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              43,
+              38,
+              34
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              255,
+              252,
+              246
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              247,
+              243,
+              236
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              255,
+              252,
+              246
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "celadon": {
+      "name": "青瓷",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              138,
+              90,
+              58
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              251,
+              253,
+              251
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              138,
+              90,
+              58
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              251,
+              253,
+              251
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              241,
+              245,
+              241
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              251,
+              253,
+              251
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "frost-dawn": {
+      "name": "霜晓",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              109,
+              74,
+              214
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              109,
+              74,
+              214
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              243,
+              248,
+              253
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "warm-note": {
+      "name": "暖笺",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              35,
+              69,
+              107
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              255,
+              250,
+              234
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              35,
+              69,
+              107
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              255,
+              250,
+              234
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              250,
+              241,
+              220
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              255,
+              250,
+              234
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "graphite": {
+      "name": "石墨",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              111,
+              140,
+              255
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              45,
+              47,
+              53
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              111,
+              140,
+              255
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              45,
+              47,
+              53
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              30,
+              32,
+              36
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              45,
+              47,
+              53
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "black-crystal": {
+      "name": "玄晶",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              47,
+              217,
+              181
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              18,
+              18,
+              18
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              47,
+              217,
+              181
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              18,
+              18,
+              18
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              18,
+              18,
+              18
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "deep-night": {
+      "name": "溟夜",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              240,
+              85,
+              155
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              28,
+              40,
+              56
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              240,
+              85,
+              155
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              28,
+              40,
+              56
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              15,
+              22,
+              32
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              28,
+              40,
+              56
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    },
+    "candle-night": {
+      "name": "烛夜",
+      "pixels": {
+        "size": {
+          "W": 1639,
+          "H": 1089,
+          "ch": 4
+        },
+        "corners": {
+          "top-left": {
+            "x": 0,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "top-right": {
+            "x": 1638,
+            "y": 0,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-left": {
+            "x": 0,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          },
+          "bottom-right": {
+            "x": 1638,
+            "y": 1088,
+            "a": 0,
+            "rgb": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "edges": {
+          "top": {
+            "x": 819,
+            "y": 0,
+            "a": 255,
+            "rgb": [
+              242,
+              136,
+              60
+            ]
+          },
+          "bottom": {
+            "x": 819,
+            "y": 1088,
+            "a": 255,
+            "rgb": [
+              46,
+              36,
+              27
+            ]
+          },
+          "left": {
+            "x": 0,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              242,
+              136,
+              60
+            ]
+          },
+          "right": {
+            "x": 1638,
+            "y": 544,
+            "a": 255,
+            "rgb": [
+              46,
+              36,
+              27
+            ]
+          }
+        },
+        "inside": {
+          "top-left": {
+            "x": 12,
+            "y": 12,
+            "a": 255,
+            "rgb": [
+              28,
+              22,
+              17
+            ]
+          },
+          "bottom-right": {
+            "x": 1626,
+            "y": 1076,
+            "a": 255,
+            "rgb": [
+              46,
+              36,
+              27
+            ]
+          }
+        },
+        "diag": {
+          "d": 3,
+          "dist": 4.24
+        },
+        "dpr": 1.25
+      },
+      "menus": {
+        "bottom-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 789,
+            "right": 1307,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "bottom-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 869,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 789,
+            "right": 204,
+            "bottom": 866.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-right": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 1309,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 1107,
+            "y": 4,
+            "right": 1307,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        },
+        "top-left": {
+          "opened": true,
+          "fired": {
+            "ok": true,
+            "vw": 1311,
+            "vh": 871,
+            "cx": 2,
+            "cy": 2,
+            "rowTag": "tw-leaf-row"
+          },
+          "menu": {
+            "x": 4,
+            "y": 4,
+            "right": 204,
+            "bottom": 81.5999984741211,
+            "w": 200,
+            "h": 77.5999984741211,
+            "vw": 1311,
+            "vh": 871,
+            "items": 2,
+            "radius": "6px"
+          },
+          "stillOpen": false
+        }
+      }
+    }
+  },
+  "problems": [],
+  "menuProbe": {
+    "opened": 40,
+    "expected": 40,
+    "failures": []
+  },
+  "errors": [],
+  "modals": {
+    "default": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "porcelain": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "xuan-paper": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "celadon": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "frost-dawn": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "warm-note": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "graphite": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "black-crystal": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "deep-night": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    },
+    "candle-night": {
+      "x": 295.6000061035156,
+      "y": 60.98749923706055,
+      "right": 1015.6000061035156,
+      "bottom": 810.2125358581543,
+      "w": 720,
+      "h": 749.2250366210938,
+      "vw": 1311,
+      "vh": 871,
+      "radius": "12px",
+      "overflow": "hidden",
+      "maskH": 871.2000122070312,
+      "hitTR": "tw-modal-head",
+      "hitBL": "tw-settings-nav",
+      "cornerOutside": "tw-modal-mask"
+    }
+  },
+  "maximized": {
+    "corners": {
+      "top-left": 255,
+      "top-right": 255,
+      "bottom-left": 255,
+      "bottom-right": 255
+    },
+    "size": {
+      "W": 2500,
+      "H": 1440
+    },
+    "className": "app-shell maximized",
+    "afterRestoreCornerAlpha": 0
+  }
+}

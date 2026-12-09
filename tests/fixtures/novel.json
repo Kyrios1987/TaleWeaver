@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "document_id": "a9c61d2a-9373-4715-b7f7-812af010702a",
+  "nodes": [
+    {
+      "id": "4d1e8cd4-cfe2-4c3c-8476-2274f1d384d7",
+      "type": "heading",
+      "attrs": { "level": 1 },
+      "content": [{ "text": "合成测试章节" }]
+    },
+    {
+      "id": "4e54e433-0e65-4cdf-bc17-6dd6d478f502",
+      "type": "paragraph",
+      "content": [{ "text": "窗边有一盏" }, { "text": "测试灯", "marks": ["bold"] }, { "text": "。" }]
+    }
+  ]
+}

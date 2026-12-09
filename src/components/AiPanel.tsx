@@ -1,0 +1,444 @@
+// AI 助手（蓝图重做，2026-12-07；1.6.0 #11 起界面统一叫「AI 助手」，弃用旧名「妙笔」）
+// 只保留自由提问；完善 / 生成 / 校对 / 起名 / 智能提取 / 作品内问答 / 批注建议全部移除。
+// 一致性检查移到写作页顶栏（单独浮层）。
+import { useEffect, useMemo, useRef, useState } from "react";
+import { aiChatAuto, api } from "../api/client";
+import { useAiState } from "../api/ai";
+import { activateAiModel, currentModelId, ensureAiModels, loadAiModels, type AiModelConfig } from "../aiModels";
+import { errText } from "../errors";
+import { htmlToText, normalizeOutline } from "../outline";
+import { joinedText } from "./panels/shared";
+import type { DocumentSummary, ManuscriptGroup, Marker, OutlineTreeNode, Planning } from "../types";
+
+interface Props {
+  /** 当前章正文 + 角色 + 设定（没有挂载内容时的兜底上下文） */
+  context?: string;
+  projectId?: string;
+  groups?: ManuscriptGroup[];
+  documents?: DocumentSummary[];
+  planning?: Planning;
+  markers?: Marker[];
+  currentDocId?: string | null;
+}
+
+interface Msg { role: "user" | "assistant"; content: string }
+interface Chat { id: string; title: string; messages: Msg[]; updatedAt: number }
+interface Mounted { id: string; label: string; text: string }
+
+type MountTab = "chapters" | "outline" | "comments";
+
+const HISTORY_KEY = "tw.ai.chatHistory";
+const MAX_CHATS = 30;
+const MAX_AGE_DAYS = 30;
+
+const FULL_QUESTIONS = [
+  "简述主角的成长经历",
+  "列举下书中主要反派角色",
+  "总结全书核心剧情与主要设定",
+  "分析本书中哪些悬念还没有解决",
+];
+const CHAPTER_QUESTIONS = [
+  "详情总结本章爽点",
+  "评价本章节中的情节和人物",
+  "为本章起一个标题，要切合章节内容",
+  "检查本章错别字、语病、语句不通顺的地方",
+];
+
+function loadChats(): Chat[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as Chat[];
+    const cutoff = Date.now() - MAX_AGE_DAYS * 24 * 3600 * 1000;
+    return (Array.isArray(raw) ? raw : []).filter((c) => c && c.updatedAt >= cutoff).slice(0, MAX_CHATS);
+  } catch {
+    return [];
+  }
+}
+
+/** 大纲树（含任意层级子节点）里是否存在批注标记 */
+function hasComment(nodes: OutlineTreeNode[]): boolean {
+  return nodes.some((n) => (n.marks ?? []).some((m) => m.type === "comment") || hasComment(n.children ?? []));
+}
+
+function saveChats(list: Chat[]) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_CHATS)));
+}
+
+export default function AiPanel({
+  context,
+  projectId,
+  groups = [],
+  documents = [],
+  planning,
+  markers = [],
+  currentDocId,
+}: Props) {
+  const [models, setModels] = useState<AiModelConfig[]>(() => loadAiModels());
+  const [modelId, setModelId] = useState(() => currentModelId());
+  const [chats, setChats] = useState<Chat[]>(() => loadChats());
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tip, setTip] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
+  // 1.5.0 C8：范围与「互联网」是同一件事，只留一个 state，避免两处不同步
+  const [scope, setScope] = useState<"full" | "chapter" | "internet">("full");
+  const internet = scope === "internet";
+  const [showMount, setShowMount] = useState(false);
+  const [mountTab, setMountTab] = useState<MountTab>("chapters");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [mounted, setMounted] = useState<Mounted[]>([]);
+  const [mounting, setMounting] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const { available, tip: aiTip } = useAiState();
+
+  useEffect(() => {
+    void ensureAiModels().then((list) => {
+      setModels(list);
+      if (!currentModelId() && list.length) {
+        setModelId(list[0].id);
+        localStorage.setItem("tw.ai.defaultModel", list[0].id);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [messages, busy]);
+
+  const outline = useMemo(() => normalizeOutline(planning?.outline), [planning?.outline]);
+
+  // 1.5.0 A11：正文批注的勾选 key 统一按「章 id + 同章内序号」。
+  // 原来用 `${documentId}:${text}`，同一章里两条文字相同的批注会互相联动，且挂载时重复挂两份。
+  const commentEntries = useMemo(
+    () =>
+      markers
+        .map((m, index) => ({ m, index }))
+        .filter(({ m }) => m.type === "comment")
+        .map(({ m, index }) => ({ m, key: `${m.documentId}:${index}` })),
+    [markers],
+  );
+
+  function newChat() {
+    setActiveId(null);
+    setMessages([]);
+    setInput("");
+    setShowHistory(false);
+  }
+
+  function openChat(id: string) {
+    const hit = chats.find((c) => c.id === id);
+    if (!hit) return;
+    setActiveId(hit.id);
+    setMessages(hit.messages);
+    setShowHistory(false);
+  }
+
+  /** 删除一条历史对话；删的是当前会话时一并清空对话区（1.5.0 C7） */
+  function deleteChat(id: string) {
+    const list = chats.filter((c) => c.id !== id);
+    setChats(list);
+    saveChats(list);
+    if (activeId === id) {
+      setActiveId(null);
+      setMessages([]);
+    }
+  }
+
+  function record(next: Msg[]) {
+    const id = activeId ?? crypto.randomUUID();
+    const title = next.find((m) => m.role === "user")?.content.slice(0, 20) || "新对话";
+    const chat: Chat = { id, title, messages: next, updatedAt: Date.now() };
+    const list = [chat, ...chats.filter((c) => c.id !== id)].slice(0, MAX_CHATS);
+    setChats(list);
+    saveChats(list);
+    setActiveId(id);
+  }
+
+  async function buildContext(): Promise<string> {
+    const parts: string[] = [];
+    if (mounted.length) parts.push(...mounted.map((m) => `【${m.label}】\n${m.text}`));
+    else if (context?.trim()) parts.push(`【当前作品上下文】\n${context}`);
+    return parts.join("\n\n");
+  }
+
+  async function send(text: string) {
+    const q = text.trim();
+    if (!q || busy || !available) return;
+    const next: Msg[] = [...messages, { role: "user", content: q }];
+    setMessages(next);
+    setInput("");
+    setBusy(true);
+    setTip("");
+    try {
+      const ctx = await buildContext();
+      const system = [
+        "你是「故事编织者」的 AI 写作助手，用简体中文回答。",
+        internet ? "回答时如接口支持，请联网核对最新信息；不支持联网就按现有知识回答。" : "",
+        ctx ? `当前上下文：\n${ctx}` : "",
+      ].filter(Boolean).join("\n\n");
+      const r = await aiChatAuto([
+        { role: "system", content: system },
+        ...next,
+      ]);
+      const withAnswer = [...next, { role: "assistant" as const, content: r.content || "（无返回内容）" }];
+      setMessages(withAnswer);
+      record(withAnswer);
+      void api.aiConfig().catch(() => {});
+    } catch (e) {
+      setTip(`出错：${errText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeModel(id: string) {
+    setModelId(id);
+    try {
+      await activateAiModel(id);
+      setTip("已切换模型");
+    } catch (e) {
+      setTip(`切换失败：${errText(e)}`);
+    }
+  }
+
+  const togglePick = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  async function doMount() {
+    if (!projectId || picked.size === 0) return;
+    setMounting(true);
+    const added: Mounted[] = [];
+    try {
+      if (mountTab === "chapters") {
+        const ids = documents.filter((d) => picked.has(d.id)).map((d) => d.id);
+        const text = await joinedText(projectId, ids);
+        if (text.trim()) added.push({ id: "chapters", label: "挂载章节正文", text });
+      } else if (mountTab === "outline") {
+        for (const key of picked) {
+          const body = key === "total" ? outline.total : key.startsWith("g:") ? outline.groups?.[key.slice(2)] : outline.chapters?.[key.slice(2)];
+          const text = htmlToText(body ?? "");
+          if (text.trim()) {
+            const label = key === "total" ? "总纲" : key.startsWith("g:") ? groups.find((g) => g.id === key.slice(2))?.title ?? "卷纲" : documents.find((d) => d.id === key.slice(2))?.title ?? "章纲";
+            added.push({ id: key, label, text });
+          }
+        }
+      } else {
+        // 同一章只取一次正文，多条批注共用（原来每条都请求一次）
+        const sourceCache = new Map<string, string>();
+        for (const { m, key } of commentEntries) {
+          if (!picked.has(key)) continue;
+          let source = sourceCache.get(m.documentId);
+          if (source === undefined) {
+            source = await joinedText(projectId, [m.documentId]);
+            sourceCache.set(m.documentId, source);
+          }
+          added.push({ id: key, label: `${m.documentTitle}的批注`, text: `${m.note ?? m.text}\n\n【来源章节正文】\n${source}` });
+        }
+        // 大纲导图节点上的批注：连带整份大纲正文
+        for (const [key, nodes] of Object.entries(outline.trees ?? {})) {
+          const walk = (list: typeof nodes) => {
+            for (const n of list) {
+              if ((n.marks ?? []).some((x) => x.type === "comment") && picked.has(`outline:${n.id}`)) {
+                const body = key === "total" ? outline.total : key.startsWith("g:") ? outline.groups?.[key.slice(2)] : outline.chapters?.[key.slice(2)];
+                added.push({ id: `outline:${n.id}`, label: "大纲批注", text: `${n.text}\n${(n.marks ?? []).find((x) => x.type === "comment")?.text ?? ""}\n\n【来源大纲正文】\n${htmlToText(body ?? "")}` });
+              }
+              walk(n.children ?? []);
+            }
+          };
+          walk(nodes);
+        }
+      }
+      setMounted((prev) => [...prev.filter((m) => !added.some((a) => a.id === m.id)), ...added]);
+      setShowMount(false);
+      setPicked(new Set());
+    } finally {
+      setMounting(false);
+    }
+  }
+
+  const questions = scope === "chapter" ? CHAPTER_QUESTIONS : FULL_QUESTIONS;
+
+  return (
+    <div className="mibi-panel">
+      <div className="mibi-head">
+        <select
+          className="mibi-model"
+          value={modelId}
+          disabled={models.length === 0}
+          onChange={(e) => void changeModel(e.target.value)}
+          title={models.length === 0 ? "还没有模型，请到 设置 → AI 接入 添加" : "切换模型（在 设置 → AI 接入 里管理）"}
+        >
+          {models.length === 0 && <option value="">未配置模型 · 去设置添加</option>}
+          {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <span className="mibi-spacer" />
+        <button className="mibi-icon" title="新建对话" onClick={newChat}>＋ 新建对话</button>
+        <div className="mibi-history-wrap">
+          <button className="mibi-icon" title="历史对话记录（保留 30 条 / 30 天）" onClick={() => setShowHistory((v) => !v)}>历史 ▾</button>
+          {showHistory && (
+            <div className="mibi-history">
+              {chats.length === 0 && <div className="empty-mini">还没有历史对话</div>}
+              {chats.map((c) => (
+                <div key={c.id} className="mibi-history-item">
+                  <button className="mibi-history-open" onClick={() => openChat(c.id)}>
+                    <span>{c.title}</span>
+                    <small>{new Date(c.updatedAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
+                  </button>
+                  {/* 1.5.0 C7：历史项可直接删除（悬停出现），删掉正在看的那条同时清空当前对话 */}
+                  <button
+                    className="mibi-history-del"
+                    title="删除这条历史对话"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteChat(c.id);
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {!available && <div className="mibi-note">{aiTip || "请到 顶栏「设置」→「AI 接入」添加模型并填写 API Key"}</div>}
+      {tip && <div className="mibi-note">{tip}</div>}
+
+      <div className="mibi-body" ref={listRef}>
+        {messages.length === 0 && (
+          <div className="mibi-welcome">
+            <div>在下方输入想问的问题，或者试试：</div>
+            <div className="mibi-scope">
+              <button className={scope === "full" ? "active" : ""} onClick={() => setScope("full")}>全书</button>
+              <button className={scope === "chapter" ? "active" : ""} onClick={() => setScope("chapter")}>本章</button>
+              <button className={scope === "internet" ? "active" : ""} onClick={() => setScope("internet")}>互联网</button>
+            </div>
+            {scope !== "internet" && questions.map((q) => (
+              <button key={q} className="mibi-question" onClick={() => void send(q)}>{q}</button>
+            ))}
+            {scope === "internet" && <div className="mibi-hint">互联网模式没有预置问题，直接输入你想查的内容。</div>}
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={`mibi-msg ${m.role}`}>{m.content}</div>
+        ))}
+        {busy && <div className="mibi-msg assistant">思考中…</div>}
+      </div>
+
+      {mounted.length > 0 && (
+        <div className="mibi-mounted">
+          {mounted.map((m) => (
+            <span key={m.id} title={m.text.slice(0, 200)}>
+              {m.label}
+              <button onClick={() => setMounted((prev) => prev.filter((x) => x.id !== m.id))}>✕</button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mibi-inputbox">
+        <div className="mibi-tools">
+          <button className={showMount ? "active" : ""} onClick={() => setShowMount((v) => !v)} disabled={!projectId}>📎 本书</button>
+          <button className={internet ? "active" : ""} onClick={() => setScope(internet ? "full" : "internet")}>🌐 互联网</button>
+          <span className="mibi-hint">内容由 AI 生成，仅供参考</span>
+        </div>
+        <div className="mibi-input-row">
+          {/* 1.5.0 C7：多行输入。Enter 发送，Shift+Enter 换行；中文输入法组字期间的 Enter 不算发送 */}
+          <textarea
+            className="mibi-input"
+            rows={2}
+            value={input}
+            placeholder="基于挂载内容提问（Enter 发送，Shift+Enter 换行）"
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              void send(input);
+            }}
+          />
+          <button className="mibi-send" disabled={!available || busy || !input.trim()} onClick={() => void send(input)}>➤</button>
+        </div>
+      </div>
+
+      {showMount && (
+        <div className="mibi-mount">
+          <div className="mibi-mount-head">
+            <div className="mibi-mount-tabs">
+              <button className={mountTab === "chapters" ? "active" : ""} onClick={() => { setMountTab("chapters"); setPicked(new Set()); }}>章节</button>
+              <button className={mountTab === "outline" ? "active" : ""} onClick={() => { setMountTab("outline"); setPicked(new Set()); }}>大纲</button>
+              <button className={mountTab === "comments" ? "active" : ""} onClick={() => { setMountTab("comments"); setPicked(new Set()); }}>批注</button>
+            </div>
+            <button className="mibi-mount-close" onClick={() => setShowMount(false)}>✕</button>
+          </div>
+          <div className="mibi-mount-list">
+            {mountTab === "chapters" && (
+              <>
+                <div className="mibi-quick">
+                  <button onClick={() => setPicked(new Set(documents.slice(-5).map((d) => d.id)))}>最新5章</button>
+                  <button onClick={() => setPicked(new Set(documents.slice(-10).map((d) => d.id)))}>最新10章</button>
+                  <button onClick={() => setPicked(new Set(currentDocId ? [currentDocId] : documents.map((d) => d.id)))}>{currentDocId ? "当前章" : "全部章节"}</button>
+                </div>
+                {groups.map((g) => (
+                  <div key={g.id}>
+                    <div className="mibi-mount-group">{g.title}</div>
+                    {documents.filter((d) => d.group_id === g.id).map((d) => (
+                      <label key={d.id}><input type="checkbox" checked={picked.has(d.id)} onChange={() => togglePick(d.id)} />{d.title}</label>
+                    ))}
+                  </div>
+                ))}
+                {documents.filter((d) => !groups.some((g) => g.id === d.group_id)).map((d) => (
+                  <label key={d.id}><input type="checkbox" checked={picked.has(d.id)} onChange={() => togglePick(d.id)} />{d.title}</label>
+                ))}
+              </>
+            )}
+            {mountTab === "outline" && (
+              <>
+                <label><input type="checkbox" checked={picked.has("total")} onChange={() => togglePick("total")} />总纲</label>
+                {groups.map((g) => <label key={g.id}><input type="checkbox" checked={picked.has(`g:${g.id}`)} onChange={() => togglePick(`g:${g.id}`)} />{g.title}（卷纲）</label>)}
+                {documents.map((d) => <label key={d.id}><input type="checkbox" checked={picked.has(`c:${d.id}`)} onChange={() => togglePick(`c:${d.id}`)} />{d.title}（章纲）</label>)}
+              </>
+            )}
+            {mountTab === "comments" && (
+              <>
+                {commentEntries.map(({ m, key }) => (
+                  <label key={key}>
+                    <input type="checkbox" checked={picked.has(key)} onChange={() => togglePick(key)} />
+                    {m.documentTitle}：{String(m.note ?? m.text).slice(0, 24)}
+                  </label>
+                ))}
+                {Object.entries(outline.trees ?? {}).flatMap(([, nodes]) => {
+                  const out: { id: string; text: string }[] = [];
+                  const walk = (list: typeof nodes) => {
+                    for (const n of list) {
+                      const c = (n.marks ?? []).find((x) => x.type === "comment");
+                      if (c) out.push({ id: `outline:${n.id}`, text: `大纲：${n.text}（${c.text ?? ""}）` });
+                      walk(n.children ?? []);
+                    }
+                  };
+                  walk(nodes);
+                  return out;
+                }).map((c) => (
+                  <label key={c.id}><input type="checkbox" checked={picked.has(c.id)} onChange={() => togglePick(c.id)} />{c.text}</label>
+                ))}
+                {commentEntries.length === 0 &&
+                  !Object.values(outline.trees ?? {}).some((nodes) => hasComment(nodes)) && (
+                    <div className="empty-mini">还没有批注</div>
+                  )}
+              </>
+            )}
+          </div>
+          <div className="mibi-mount-foot">
+            <button className="btn-primary" disabled={mounting || picked.size === 0} onClick={() => void doMount()}>{mounting ? "挂载中…" : "挂载"}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

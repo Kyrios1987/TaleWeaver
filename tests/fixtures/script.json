@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "document_id": "24931172-5b89-41a8-bcc1-6a0104aa1045",
+  "nodes": [
+    {
+      "id": "ee24fecc-e017-4125-800c-d5d813d7560e",
+      "type": "scene_heading",
+      "attrs": { "setting": "interior", "location": "合成测试场景", "time": "day" }
+    },
+    {
+      "id": "bf4034fc-b9a1-4edc-82a8-13bef088c6bf",
+      "type": "dialogue",
+      "attrs": { "speaker": "测试角色甲", "delivery": "低声" },
+      "content": [{ "text": "测试台词，含中文标点。" }]
+    }
+  ]
+}

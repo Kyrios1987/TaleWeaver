@@ -1,0 +1,95 @@
+==============================================================================
+§11 第三版复核 · r3_gate：N11 / N12 / N13 / N14 / N15 + 24a / 24b / 11b
+==============================================================================
+
+【N14】PRAGMA foreign_keys 在事务内是 no-op？—— 读回实测
+  判据：BEGIN 后设 OFF，读回仍为 1 → 证明「设了」≠「生效」
+  假绿条件：若只断言「我执行了 PRAGMA 语句」而不读回，永远绿
+  ✅ 事务内 PRAGMA OFF 读回 读回 (1,)（期望 (1,) = 没生效）
+  ✅ 事务外 PRAGMA OFF 读回 读回 (0,)
+  ✅ 事务内关外键后插悬空 group_id 被拦（证明 no-op 真实有害） err=FOREIGN KEY constraint failed
+  → 这就是 N14 存在的理由：造脏数据前不读回 PRAGMA，脏数据根本没造出来，而 #23 会「通过」。
+
+【N11】绕过 check_title 直接喂空标题
+  判据：① CHECK 真的拦 ② 拦下来的错误经 Error::Database → 文案是「数据库暂时无法读写」
+  假绿条件：若只测「check_title 返回 Err」，测不到 CHECK；若只测 CHECK 报错，测不到文案误导
+  ✅ manuscript_groups 空标题被 CHECK 拦 CHECK constraint failed: length(trim(title)) > 0
+  ✅ documents 空标题被 CHECK 拦 CHECK constraint failed: length(trim(title)) > 0
+  ① 已证明 CHECK 会拦。
+  ② 文案链路（读 src-tauri/src/store.rs + service.rs，已核对逐字）：
+     rusqlite::Error → Error::Database(#[from]) → thiserror 模板
+       「数据库暂时无法读写，请检查磁盘空间与作品目录」
+     → ServiceError::from：Error::Database(_) => code "storage"
+     → 前端 errText 拼成「数据库暂时无法读写，请检查磁盘空间与作品目录（storage）」
+  → 用户看到磁盘问题，实际是卷名空了。N11 的期望描述成立。
+  反例（证明 N11 是「防未来的人」而非防现在）：
+    check_title 在第一条 INSERT 之前 → 正常路径永不触发 CHECK → N11 直接跑会绿。
+    只有「故意绕过 check_title」才测得出来。这正是 N11 的写法要求。
+
+【N12】planning_state 整行删后能否恢复
+  判据：删掉后 INSERT 能否重建。若存在第二处默认值，就能轻易恢复 → 结论不成立
+  DDL: CREATE TABLE planning_state ( singleton INTEGER PRIMARY KEY CHECK (singleton = 1), generation INTEGER NOT NULL DEFAULT 0, content TEXT NOT NULL ) STRICT
+  ✅ 整行删成功 
+    只给 singleton               → 拒绝: NOT NULL constraint failed: planning_state.content
+    给 singleton+generation     → 拒绝: NOT NULL constraint failed: planning_state.content
+    singleton 写成 2             → 拒绝: CHECK constraint failed: singleton = 1
+    content 写 NULL             → 拒绝: NOT NULL constraint failed: planning_state.content
+    三列齐全                       → 成功
+  ✅ 少 content 列被 NOT NULL 拒 
+  ✅ 少 content 列（带 generation）仍被拒 
+  ✅ singleton=2 被 CHECK 拒 
+  ✅ content=NULL 被 NOT NULL 拒 
+  ✅ 三列齐全才能插回 
+  → 「没有第二处默认值可依赖」成立：唯一可用的恢复路径是三列全写对。
+
+【N13 / N15】GC 表名清单的静态断言 + 反向证伪
+  判据：写死的表名集合 == PRAGMA foreign_key_list 查出「外键指向 content_objects」的表集合
+  假绿条件：如果断言写成「代码里的集合 ⊆ 实际集合」，新增表时不会红 → 恒真
+  实际引用 content_objects 的表：['autosave_state', 'operation_receipts', 'revisions']
+  ✅ N13 当前应绿（集合相等） 3 张
+  加了 export_snapshots 后：['autosave_state', 'export_snapshots', 'operation_receipts', 'revisions']
+  ✅ N15 反向验证会红 4 张 vs 代码 3 张
+  ✅ 把 N13 写成「代码集合 ⊆ 实际集合」在 N15 下仍然绿 → 那是恒真断言 （⊆ 判据结果 True，所以必须写 ==）
+
+【24a / 24b / N9】purge 语句数：结构表 7 还是 8？
+  这是 R1 的续集。R1 已改成「7 结构表 + 1 卷 + 200 GC = 208」。
+  但 24a 仍写「结构表语句数 恒 7 条」，而 §11.1 表第 1-8 行是 8 张表都要删。
+  骨架 if purge 块内的 DELETE：7 条 → ['operation_receipts', 'branch_heads', 'revisions', 'history_baselines', 'manuscript_counts', 'autosave_state', 'documents']
+  骨架 if/else 之后还有 1 条：DELETE FROM manuscript_groups（两种模式都执行）
+  → 「结构表」按 §11.1 第 1-8 行口径 = 8 张表 8 条语句。
+  → 24a 的「恒 7 条」只数 if purge 块内的 7 条，不含 manuscript_groups。
+      4 章 → if 块 7 条 / 结构表合计 8 条 / 逐章循环会是 28 条
+  ✅ 4 章时 if 块恒 7 条 
+  ✅ 4 章时结构表合计恒 8 条 
+     50 章 → if 块 7 条 / 结构表合计 8 条 / 逐章循环会是 350 条
+  ✅ 50 章时 if 块恒 7 条 
+  ✅ 50 章时结构表合计恒 8 条 
+    200 章 → if 块 7 条 / 结构表合计 8 条 / 逐章循环会是 1400 条
+  ✅ 200 章时 if 块恒 7 条 
+  ✅ 200 章时结构表合计恒 8 条 
+  ⚠️ 结论：24a 的「7」和 §11.1 的「8 张表」是同一件事的两个数，但都没说清口径。
+     T03 若写 assert_eq!(count, 7) 而按「结构表 DELETE」去数，会数到 8 → 假红。
+     这正是 R1 的同一形态：**数字对了，口径没写**。
+
+  24b：GC 逐 hash 一条 DELETE
+      0 对象 → 总 DELETE = 7 + 1 + 0 = 8 条
+     12 对象 → 总 DELETE = 7 + 1 + 12 = 20 条
+    200 对象 → 总 DELETE = 7 + 1 + 200 = 208 条
+    → 「总条数不是 7」成立。但「结构表 7」需要明确写成「if purge 块内 7 条」。
+
+【11b / N5】未知键保留 —— 为什么只断言 characterColumns 会恒绿
+  真实键：['characterCategories', 'characterColumns', 'characters', 'futureKeyV2', 'inspiration', 'mindmaps', 'settingCategories', 'settings', 'typography']
+  OWNED_KEYS：['characterCategories', 'characterColumns', 'characters', 'inspiration', 'outline', 'settingCategories', 'settings', 'typography']
+  W1（按 OWNED_KEYS 重建）丢：['futureKeyV2', 'mindmaps']
+  ✅ W1 保住 characterColumns（→ 用它当例子会恒绿） 
+  ✅ W1 丢掉未知键 futureKeyV2 
+  ✅ W1 丢掉 mindmaps 
+  W2（按真实库 8 键重建）丢：['characterColumns', 'futureKeyV2']
+  ✅ W2 丢 characterColumns 
+  ✅ W2 也丢未知键 
+  ✅ W3 outline 定点更新零丢失 []
+  → 「只断言 characterColumns 会恒绿」成立（W1 保住它）。守门人必须是未知键。
+
+==============================================================================
+全部通过（0 失败）
+==============================================================================

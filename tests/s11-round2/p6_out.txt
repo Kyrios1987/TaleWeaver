@@ -1,0 +1,94 @@
+==============================================================================
+P6-A · 真实库 revisions 的链结构
+==============================================================================
+  revisions 共 10 条，parent_id 非 NULL 的 6 条
+
+  第一卷-第二章           6 条  最长链 6 代
+  第一卷-第一章           2 条  最长链 2 代
+  第一卷-第三章           1 条  最长链 1 代
+  第二卷-第一章           1 条  最长链 1 代
+  ✅ 真实库 revisions 确实成链  6/10 条有 parent
+  ✅ 最长链 = 6 代（真实库形态）  6 代
+
+  >>> 推翻 §11 前言的措辞：「4 章 / 2 卷 / 单分支 / parent_id 恒 NULL」
+      · documents.parent_id 恒 NULL —— ✅ 成立（实测 0 条非空）
+      · revisions.parent_id 恒 NULL —— ❌ 不成立（实测 6 条非空，最长 6 代）
+      这个差别很关键：它决定了「逐条删 revisions 会失败」是
+      【真实库今天就能复现】还是【要人造数据才出现】—— 答案是前者。
+
+==============================================================================
+P6-B · revisions 有两条入边，文档只写了一条
+==============================================================================
+  目标章「第一卷-第二章」有 6 条 revision
+  branch_heads.revision_id 指向这些 revision 的行数 = 1
+  operation_receipts.revision_id 指向这些 revision 的行数 = 5
+  operation_receipts.document_id 指向该章的行数 = 15
+
+  [1] 只清 branch_heads，然后整批按 document_id 删 revisions
+  ✅ 只清 branch_heads → 仍然 FOREIGN KEY 失败（说明还有第二条入边）  FOREIGN KEY constraint failed
+
+  [2] 清 operation_receipts + branch_heads，再删 revisions
+  ✅ 两条入边都清 → 成功（这就是为什么 7 条顺序里回执必须排最前）
+
+  [3] 单独验：operation_receipts.revision_id 是独立的引用边（不是靠 document_id 顺带）
+  该 revision（6301d64f）被回执引用次数 = 1
+  ✅ 证明 operation_receipts 不是「顺带」而是独立拦截  （每条 revision 都被回执钉住 → 必须先清回执）
+
+  >>> 对文档的直接影响：
+      §11.0 事实 3 的表格只写：
+        「revisions.parent_id 自引用自己 → 逐条按 id 删父先于子 → 失败」
+      但**漏了**更基础的一条：revisions 还有两条来自别的表的入边：
+        · branch_heads (branch_id,document_id,revision_id) → revisions
+        · operation_receipts (branch_id,document_id,revision_id) → revisions  ← 文档没提这条
+      证据：只清 branch_heads 仍失败；必须连回执一起清。
+      文档的 7 条顺序恰好把 operation_receipts 放第 1 位，所以「跑起来是对的」，
+      但**理由不完整** —— 如果有人按「只有 branch_heads 挡着」去重排顺序，就会炸。
+
+==============================================================================
+P6-C · §11.1 表格第 1 行理由的精确性
+==============================================================================
+  文档写（第 1320 行）：
+    1 | operation_receipts | 删 | 不删 | WHERE document_id IN (被删章) |
+      漏删的后果：「挡住 revisions 删除（外键 → revisions）→ 整批失败」
+
+  实测：这句话对，但**在真实库上它挡的方式和文档想的不一样**。
+  operation_receipts 有两条外键指向 revisions：
+    · 复合 (branch_id, document_id, revision_id) → revisions   ← 文档提了（注释里）
+    · 单列 ? 不，是同一个复合键。真正独立的是 **单条外键 operation_receipts.document_id → documents**
+    · 还有 **operation_receipts.branch_id → branches**
+
+  真实库实测（57 条回执，其中 6 条 create_revision 带 revision_id）：
+    · 51 条 save_working_state 的 revision_id 为 NULL，但仍被 document_id 钉住
+    · 6 条 create_revision 被 revision_id 钉住
+  所以「先删回执」这件事在**两条路径上都必要**，不是只为了 revision_id。
+
+  实测回执 57 条：[('create_revision', 6), ('save_working_state', 51)]
+  其中 revision_id 非 NULL 的 6 条（create_revision 类型）
+  ✅ 回执有两种形态，只有 create_revision 带 revision_id  6/57
+
+  >>> 结论：删 revisions 之前必须清 operation_receipts，
+      理由**不止**「复合键带 revision_id」，还包括 51 条 revision_id 为 NULL 的
+      save_working_state 回执通过 document_id → documents 这条外键挡路。
+      但那条是挡 documents，不是挡 revisions —— 文档把它们混在一句里了。
+
+==============================================================================
+P6-D · 完整 7 条顺序在真实库副本上的逐句验证（含错序对照）
+==============================================================================
+  文档 §11.4.2 顺序：receipts → heads → revisions → baselines → counts → autosave → documents
+    DELETE FROM operation_receipts     ✅ (剩 0)
+    DELETE FROM branch_heads           ✅ (剩 0)
+    DELETE FROM revisions              ✅ (剩 0)
+    DELETE FROM history_baselines      ✅ (剩 0)
+    DELETE FROM manuscript_counts      ✅ (剩 0)
+    DELETE FROM autosave_state         ✅ (剩 0)
+    DELETE FROM documents              ✅ (剩 0)
+  ✅ 7 条整表删 + 卷，真实库副本上全通过
+
+  错序对照表（每条都在干净副本上试）：
+    revisions 提到 branch_heads 之前                 → ❌ FOREIGN KEY constraint failed
+    operation_receipts 挪到最后（documents 之前）        → ❌ FOREIGN KEY constraint failed
+    documents 提到 revisions 之前                    → ❌ FOREIGN KEY constraint failed
+
+==============================================================================
+P6 汇总：0 条待确认
+==============================================================================
