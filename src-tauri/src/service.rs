@@ -88,7 +88,8 @@ impl Service {
         if path == "/ai/config" {
             return match method {
                 "GET" => Ok(self.ai.get_config()),
-                "PUT" => Ok(self.ai.set_config(body)),
+                // set_config 现在会因写盘失败返回 Err（以前静默成功），这里原样透出给前端
+                "PUT" => self.ai.set_config(body).map_err(Error::Ai),
                 _ => Err(Error::Missing("该操作")),
             };
         }

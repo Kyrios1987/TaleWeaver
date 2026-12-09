@@ -52,7 +52,9 @@ export function aiTip(state: AiState | null): string {
   if (!state.pluginEnabled) return "AI 插件已停用，启用并接入 API 后可用";
   // 1.6.0 #2：区分「没配模型」与「没填 Key」两种空态
   if (!state.configured) return "未配置模型，请到 设置 → AI 接入 添加模型";
-  if (!state.hasKey) return "接入 API 后可用";
+  // 「接入 API 后可用」在「设置里明明列着一条模型」时是纯误导：用户看不出缺的是 Key，
+  // 也想不到要回设置重填一次。直接点名缺什么、去哪儿补。
+  if (!state.hasKey) return "已添加模型但缺少 API Key，请到 设置 → AI 接入 重新填写";
   return "";
 }
 

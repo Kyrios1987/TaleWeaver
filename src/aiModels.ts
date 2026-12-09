@@ -67,8 +67,13 @@ export function currentModelId(): string {
 /** 首次使用时把后端现有配置变成一条模型条目（仅老用户升级迁移；新装全空配置不生成） */
 export async function ensureAiModels(status?: AiConfigStatus | null): Promise<AiModelConfig[]> {
   const list = loadAiModels();
-  if (list.length) return list;
   const cfg = status ?? (await api.aiConfig().catch(() => null));
+  if (list.length) {
+    // 已有条目：顺手把后端配置按条目回填一次（见 repairBackendAiConfig）。
+    // 只是自愈，失败不阻塞启动。
+    await repairBackendAiConfig(cfg, list).catch(() => false);
+    return list;
+  }
   if (!cfg) return list;
   // 1.6.0 #2：后端配置为空（新装出厂全空）时不自动生成条目，让用户从 0 添加
   if (!cfg.baseUrl?.trim() || !cfg.model?.trim()) return list;
@@ -88,15 +93,56 @@ export async function ensureAiModels(status?: AiConfigStatus | null): Promise<Ai
   return [entry];
 }
 
+/**
+ * 把后端「当前配置」按 localStorage 里的条目回填一次（只补接口地址 / 模型名等元数据，不猜 Key）。
+ *
+ * 为什么需要：后端 ai.json 与前端条目是两个存储，任何一边被清过（旧版本迁移、
+ * 用户删库、历史上的静默写盘失败）都会出现「界面里明明有一条模型，后端却是未配置」
+ * 的分裂状态。此时 `configured=false` → 所有 AI 入口置灰、提示「未配置模型」，
+ * 而列表里那条模型看起来完好无损，用户找不到任何能修的地方——因为修复入口本身就被置灰了。
+ * 以 localStorage 为准回填，是这套双存储里唯一能自愈的方向。
+ *
+ * 返回 true 表示真的改写了后端配置（调用方不必处理，invalidate 已经发过）。
+ */
+export async function repairBackendAiConfig(status: AiConfigStatus | null, list: AiModelConfig[]): Promise<boolean> {
+  if (!status) return false;
+  const wanted = currentModelId();
+  const hit = list.find((m) => m.id === wanted) ?? list[0];
+  if (!hit) return false;
+  const baseUrl = hit.baseUrl.trim();
+  const model = hit.model.trim();
+  if (!baseUrl || !model) return false;
+  // 后端已经和条目一致就不用动它（避免每次启动都白写一次盘）
+  if (status.baseUrl?.trim() === baseUrl && status.model?.trim() === model) return false;
+  await api.setAiConfig({
+    baseUrl,
+    model,
+    ...(hit.apiKey.trim() ? { apiKey: hit.apiKey.trim() } : {}),
+    thinkingModel: hit.thinkingModel ?? null,
+    reasoningEffort: hit.effort || null,
+    thinkingBudget: hit.budget ?? null,
+    pricePerToken: hit.price ?? null,
+    balance: hit.balance ?? null,
+  });
+  invalidateAiConfig();
+  invalidateAiState();
+  return true;
+}
+
 /** 切换默认模型：写回后端，后续所有 AI 入口都用这个配置 */
 export async function activateAiModel(id: string): Promise<void> {
   const list = loadAiModels();
   const hit = list.find((m) => m.id === id);
   if (!hit) return;
+  const baseUrl = hit.baseUrl.trim();
+  const model = hit.model.trim();
+  // 空白条目不许激活：以前会把它原样写进后端，等于用一条空配置覆盖掉一份能用的配置，
+  // 结果就是「列表里还有这条模型，后端却已经未配置」，而且再也救不回来。
+  if (!baseUrl || !model) throw new Error("这条模型还没填接口地址或模型名");
   localStorage.setItem(DEFAULT_KEY, id);
   await api.setAiConfig({
-    baseUrl: hit.baseUrl,
-    model: hit.model,
+    baseUrl,
+    model,
     ...(hit.apiKey.trim() ? { apiKey: hit.apiKey.trim() } : {}),
     thinkingModel: hit.thinkingModel ?? null,
     reasoningEffort: hit.effort || null,

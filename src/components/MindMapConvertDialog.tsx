@@ -239,6 +239,12 @@ export default function MindMapConvertDialog({ projectId, mindmap, onClose, onCo
       return;
     }
 
+    // 复位中断标志再开判（P0 回归）：本 effect 要等 details/aiState 就绪才真正跑，
+    // 而 React.StrictMode 开发模式的「挂载 → 清理 → 再挂载」会把下面那个清理 effect
+    // 的 stop=true 提前写进来。标志一旦为 true 且从不复位，judgeByBranches 里每个分支都会
+    // 在第一行命中 `signal.stop` 直接返回「已中断」——一个请求都不发、进度 0/N、phase 直接 done。
+    // 用户看到的就是「AI 判定那一步不动了」。每轮判定开始前清一次，清理逻辑只对真正的卸载生效。
+    stopRef.current.stop = false;
     setAiPhase("judging");
     const signal = stopRef.current;
     void judgeByBranches(plan, projectType, { onBranch, signal })

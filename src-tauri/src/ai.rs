@@ -95,6 +95,11 @@ pub struct AiService {
 
 impl AiService {
     pub fn new(data_dir: &Path, env_key: Option<String>) -> Self {
+        // 配置目录可能还不存在（首次运行，或用户清过作品库）。**必须在这里建**：
+        // 之前只有「环境变量注入 Key」那一条分支建目录，正常启动不建，
+        // 于是首次保存配置时 persist() 写盘失败、错误又被 `let _ =` 吞掉，
+        // 对外表现就是「设置里点了保存、重启后 AI 全部变回未配置」。
+        let _ = std::fs::create_dir_all(data_dir);
         let path = data_dir.join("ai.json");
         let mut config: AiConfig = std::fs::read_to_string(&path)
             .ok()
@@ -111,8 +116,17 @@ impl AiService {
         Self { path, config: std::sync::RwLock::new(config), client: reqwest::blocking::Client::new() }
     }
 
-    fn persist(&self, cfg: &AiConfig) {
-        let _ = std::fs::write(&self.path, serde_json::to_string_pretty(cfg).unwrap_or_default());
+    /// 写盘，并**把失败交回调用方**。
+    ///
+    /// 之前这里是 `let _ = std::fs::write(...)`：目录不存在 / 磁盘只读 / 权限不足时
+    /// 全部静默成功，UI 照常显示「已保存」，磁盘上却什么都没变，重启即丢。
+    /// 这种「假保存」比报错难查一个数量级，所以改成返回 Result，由 set_config 转成用户能看见的错误。
+    fn persist(&self, cfg: &AiConfig) -> std::io::Result<()> {
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let body = serde_json::to_string_pretty(cfg).unwrap_or_default();
+        std::fs::write(&self.path, body)
     }
 
     pub fn get_config(&self) -> Value {
@@ -136,7 +150,7 @@ impl AiService {
         })
     }
 
-    pub fn set_config(&self, body: &Value) -> Value {
+    pub fn set_config(&self, body: &Value) -> Result<Value, String> {
         let mut cfg = self.config.write().unwrap();
         if let Some(v) = body["provider"].as_str() { cfg.provider = v.to_owned(); }
         if let Some(v) = body["baseUrl"].as_str() {
@@ -155,9 +169,10 @@ impl AiService {
             cfg.tokens_prompt = 0;
             cfg.tokens_completion = 0;
         }
-        self.persist(&cfg);
+        let written = self.persist(&cfg);
         drop(cfg);
-        self.get_config()
+        written.map_err(|e| format!("AI 配置保存失败：{e}"))?;
+        Ok(self.get_config())
     }
 
     /// 拉取当前接口下可用的模型列表（OpenAI 兼容 `GET /models`），供用户手动选择。
@@ -438,21 +453,25 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let service = AiService::new(&dir, None);
 
-        let saved = service.set_config(&json!({
-            "baseUrl": "https://api.deepseek.com",
-            "model": "deepseek-reasoner",
-            "pricePerToken": 0.000002,
-            "balance": 12.5,
-            "reasoningEffort": "high",
-            "thinkingBudget": 2048,
-        }));
+        let saved = service
+            .set_config(&json!({
+                "baseUrl": "https://api.deepseek.com",
+                "model": "deepseek-reasoner",
+                "pricePerToken": 0.000002,
+                "balance": 12.5,
+                "reasoningEffort": "high",
+                "thinkingBudget": 2048,
+            }))
+            .unwrap();
         assert_eq!(saved["model"], "deepseek-reasoner");
         assert_eq!(saved["usage"]["total"], 0);
         assert_eq!(saved["cost"], 0.0);
         assert_eq!(saved["thinkingKind"], "model");
 
         // 显式传 null 清空
-        let cleared = service.set_config(&json!({ "pricePerToken": null, "balance": null, "reasoningEffort": null, "thinkingBudget": null }));
+        let cleared = service
+            .set_config(&json!({ "pricePerToken": null, "balance": null, "reasoningEffort": null, "thinkingBudget": null }))
+            .unwrap();
         assert!(cleared["pricePerToken"].is_null());
         assert!(cleared["balance"].is_null());
         assert!(cleared["cost"].is_null());
@@ -465,22 +484,66 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// 回归（P0-1）：配置目录不存在时必须能建出来、把配置真的写进去。
+    ///
+    /// 以前 `new()` 只在「环境变量注入 Key」那条分支建目录，正常启动不建，
+    /// `persist()` 里又是 `let _ = fs::write(...)`，写盘失败被吞掉。
+    /// 合起来就是「设置里保存成功 → 重启后 AI 全变未配置」。
+    /// 这条测试先断言目录不存在，再断言写完 `ai.json` 真的在盘上、能被新实例读回。
+    #[test]
+    fn set_config_creates_missing_data_dir_and_persists() {
+        let base = std::env::temp_dir().join(format!("tw-ai-mk-{}", uuid::Uuid::new_v4()));
+        let dir = base.join("nested/library"); // 故意不预建，模拟首次运行
+        assert!(!dir.exists(), "前置条件：目录不该存在");
+
+        let service = AiService::new(&dir, None);
+        service
+            .set_config(&json!({ "baseUrl": "https://api.deepseek.com", "model": "deepseek-chat" }))
+            .unwrap();
+
+        assert!(dir.join("ai.json").is_file(), "配置目录应当被建出来并写入 ai.json");
+        // 新实例重新读盘，确认不是只改了内存
+        let reopened = AiService::new(&dir, None);
+        assert_eq!(reopened.get_config()["model"], "deepseek-chat");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 回归（P0-1）：写盘失败必须**报错**，不能假装保存成功。
+    ///
+    /// 造一个「父路径是普通文件」的数据目录，`create_dir_all` 必然失败。
+    /// 断言点是「返回 Err 且文案是用户能看懂的保存失败」，而不是静默返回 Ok。
+    #[test]
+    fn set_config_reports_write_failure_instead_of_swallowing_it() {
+        let base = std::env::temp_dir().join(format!("tw-ai-fail-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&base).unwrap();
+        let blocker = base.join("blocked");
+        std::fs::write(&blocker, b"i am a file, not a dir").unwrap();
+        let dir = blocker.join("library"); // 父级是文件 → 建目录必定失败
+
+        let service = AiService::new(&dir, None);
+        let err = service
+            .set_config(&json!({ "model": "x" }))
+            .expect_err("写盘失败时不该返回成功");
+        assert!(err.contains("保存失败"), "错误文案要能定位到是哪一步，实得：{err}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     #[test]
     fn usage_accumulates_and_cost_is_derived() {
         let dir = std::env::temp_dir().join(format!("tw-ai-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let service = AiService::new(&dir, None);
-        service.set_config(&json!({ "pricePerToken": 0.001 }));
+        service.set_config(&json!({ "pricePerToken": 0.001 })).unwrap();
         {
             let mut cfg = service.config.write().unwrap();
             cfg.tokens_prompt = 1000;
             cfg.tokens_completion = 500;
-            service.persist(&cfg);
+            service.persist(&cfg).unwrap();
         }
         let config = service.get_config();
         assert_eq!(config["usage"]["total"], 1500);
         assert_eq!(config["cost"], 1.5);
-        let reset = service.set_config(&json!({ "resetUsage": true }));
+        let reset = service.set_config(&json!({ "resetUsage": true })).unwrap();
         assert_eq!(reset["usage"]["total"], 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -537,7 +600,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tw-ai-t-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let service = AiService::new(&dir, None);
-        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" }));
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" })).unwrap();
 
         let started = std::time::Instant::now();
         let result = service.chat(&json!({ "messages": [{ "role": "user", "content": "hi" }] }));
@@ -566,7 +629,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tw-ai-t-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let service = AiService::new(&dir, None);
-        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" }));
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" })).unwrap();
 
         let started = std::time::Instant::now();
         // 5000 是 clamp 下限，等于「允许的最短超时」
