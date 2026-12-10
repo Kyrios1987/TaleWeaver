@@ -33,6 +33,8 @@ interface Props {
   onNewCharacter?: (name: string) => string;
   onNewSetting?: (name: string) => string;
   onAddInspiration?: (text: string) => void;
+  /** 1.8.5：选段投给 AI 助手 */
+  onAskAi?: (text: string) => void;
   onFormat?: () => void;
   foreshadows?: ForeshadowOption[];
   /** 1.5.0 P0：range = 填坑选区快照，Writer 用它把埋坑 + 填坑合并成一个可整体撤销的事务 */
@@ -79,6 +81,7 @@ const Editor = forwardRef<EditorHandle, Props>(function Editor(
     onNewCharacter,
     onNewSetting,
     onAddInspiration,
+  onAskAi,
     onFormat,
     foreshadows,
     onRecoverForeshadow,
@@ -226,6 +229,7 @@ const Editor = forwardRef<EditorHandle, Props>(function Editor(
         onNewCharacter={onNewCharacter}
         onNewSetting={onNewSetting}
         onAddInspiration={onAddInspiration}
+          onAskAi={onAskAi}
         onFormat={onFormat}
         onMarksCleared={onMarksCleared}
         foreshadows={foreshadows}

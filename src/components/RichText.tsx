@@ -26,6 +26,8 @@ interface Props {
   onNewCharacter?: (name: string) => string;
   onNewSetting?: (name: string) => string;
   onAddInspiration?: (text: string) => void;
+  /** 1.8.5：选段投给 AI 助手 */
+  onAskAi?: (text: string) => void;
 }
 
 export default function RichText({
@@ -38,6 +40,7 @@ export default function RichText({
   onNewCharacter,
   onNewSetting,
   onAddInspiration,
+  onAskAi,
 }: Props) {
   // 本地最后一次发出的内容：与 props 一致就不回写，避免打断输入
   const last = useRef(value);
@@ -103,6 +106,7 @@ export default function RichText({
           onNewCharacter={onNewCharacter}
           onNewSetting={onNewSetting}
           onAddInspiration={onAddInspiration}
+          onAskAi={onAskAi}
           onFormat={format}
         />
       )}

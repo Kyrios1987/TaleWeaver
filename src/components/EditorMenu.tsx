@@ -66,6 +66,8 @@ interface Props {
   onNewCharacter?: (name: string) => string;
   onNewSetting?: (name: string) => string;
   onAddInspiration?: (text: string) => void;
+  /** 1.8.5：把选段投给 AI 助手（跨窗口事件，见 api/sync.ts 的 requestAskAi） */
+  onAskAi?: (text: string) => void;
   onFormat?: () => void;
   /**
    * 「清除标记」的后处理（1.5.0 B3）：把被清掉的角色 / 设定名登记进
@@ -100,6 +102,7 @@ export default function EditorMenu({
   onNewCharacter,
   onNewSetting,
   onAddInspiration,
+  onAskAi,
   onFormat,
   onMarksCleared,
   foreshadows,
@@ -644,6 +647,18 @@ export default function EditorMenu({
         }}
       >
         <span>存入灵感箱</span>
+      </button>
+      {/* 1.8.5：把选中的正文投给 AI 助手面板（跨窗口也通），面板收下先挂成引用，不直接发 */}
+      <button
+        className="em-item"
+        disabled={!hasSel || !onAskAi}
+        title="把选中的这段交给 AI 助手当引用，问它这段写得怎么样"
+        onClick={() => {
+          onAskAi?.(selected);
+          close();
+        }}
+      >
+        <span>发给 AI 助手</span>
       </button>
       {/* 一键排版在小说正文已移到顶栏按钮（用户 2026-12-07 定）；
           大纲 / 设定内容区没有顶栏，右键里仍然保留。

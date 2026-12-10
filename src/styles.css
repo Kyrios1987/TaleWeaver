@@ -7043,6 +7043,12 @@ textarea {
 .mibi-mounted { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 12px; border-top: 1px solid var(--line); }
 .mibi-mounted span { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--accent-border); border-radius: 12px; padding: 2px 8px; font-size: 11px; color: var(--accent-text); background: var(--bg-active); }
 .mibi-mounted button { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; }
+/* 1.8.5：正文右键「发给 AI 助手」送来的选段引用条（只挂不自动发） */
+.mibi-quote { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 5px 8px; border: 1px dashed var(--accent-border); border-radius: 6px; background: var(--bg-active); font-size: 11px; }
+.mibi-quote-src { flex: none; color: var(--accent-text); font-weight: 600; }
+.mibi-quote-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.mibi-quote button { flex: none; border: 0; background: transparent; color: var(--text-dim); cursor: pointer; padding: 0 2px; font-size: 11px; }
+.mibi-quote button:hover { color: var(--text); }
 .mibi-inputbox { border-top: 1px solid var(--line); padding: 8px 10px 10px; }
 .mibi-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .mibi-tools button { border: 0; background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer; padding: 2px 4px; }

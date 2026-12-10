@@ -90,3 +90,25 @@ export async function onLandInspiration(handler: (r: LandRequest) => void): Prom
     handler(ev.payload);
   });
 }
+
+// ===== 正文 → AI 助手（1.8.5）=====
+// 右键「发给 AI 助手」把选段投给面板。**不过滤 origin**：发送方和接收方可能同在
+// 主窗（编辑器与右栏面板），过滤了同窗就收不到。AiPanel 自己按 projectId 判归属。
+
+const ASK_TOPIC = "tw:ask-ai";
+
+export interface AskAiRequest {
+  projectId: string;
+  /** 选中的原文；已由调用方 trim 并限长 */
+  text: string;
+  /** 出处标签（章节标题），面板拿来显示「来自《…》」 */
+  source: string;
+}
+
+export function requestAskAi(req: AskAiRequest): void {
+  void emit(ASK_TOPIC, req satisfies AskAiRequest);
+}
+
+export async function onAskAi(handler: (r: AskAiRequest) => void): Promise<() => void> {
+  return listen<AskAiRequest>(ASK_TOPIC, (ev) => handler(ev.payload));
+}

@@ -82,7 +82,14 @@ import { formatEditor } from "../editorTools";
 import { openPanelWindow, openMindMapWindow, PANEL_TOOLS } from "../api/windows";
 import { saveOwnedPlanning } from "../api/planning";
 import { diffOwnedKeys } from "../api/planningKeys";
-import { notifyChange, onDataChanged, onJump, onLandInspiration, onPanelRequest } from "../api/sync";
+import {
+  notifyChange,
+  onDataChanged,
+  onJump,
+  onLandInspiration,
+  onPanelRequest,
+  requestAskAi,
+} from "../api/sync";
 import { useAiState, invalidateAiState } from "../api/ai";
 // 顶栏与图标栏图标（lucide，ISC 许可）：线性 24×24，颜色跟随主题
 import {
@@ -1633,6 +1640,22 @@ export default function Writer({
     showToast("已存入灵感箱");
   }
 
+  /**
+   * 1.8.5：把选中的正文投给 AI 助手。
+   *
+   * 只发事件、不在这里开面板——面板可能在另一个窗口（独立面板窗），也可能就挂在
+   * 右栏。接收方（AiPanel）把内容挂成「引用」放进待发区，发不发、怎么问由用户决定。
+   * 限长 2000 字：再长的选段已经不是「这句怎么样」而是「整章怎么样」，
+   * 那种场景应该走面板里勾选章节的挂载，别用这段路。
+   */
+  function askAi(text: string) {
+    const body = text.trim();
+    if (!body) return;
+    const title = details?.documents.find((d) => d.id === currentDocRef.current)?.title ?? "";
+    requestAskAi({ projectId, text: body.slice(0, 2000), source: title });
+    showToast("已发给 AI 助手");
+  }
+
   // ===== 灵感落地（文档 02 §7.5，2026-12-07 定：先弹窗选章；名称取灵感首句 12 字）=====
   /** 灵感文字 → 名称：取第一个句号 / 问叹号 / 分号 / 换行之前，超过 12 字截断 */
   function landName(text: string) {
@@ -2918,6 +2941,7 @@ export default function Writer({
                 onNewCharacter={addCharacterByName}
                 onNewSetting={addSettingByName}
                 onAddInspiration={addInspiration}
+                onAskAi={askAi}
                 foreshadows={foreshadowOptions}
                 onRecoverForeshadow={(id, docId, text, range) => void recoverForeshadow(id, docId, text, range)}
                 showFind={showFind}
@@ -2949,6 +2973,7 @@ export default function Writer({
                     foreshadows={foreshadowOptions}
                     onRecoverForeshadow={(id, docId, text, range) => void recoverForeshadow(id, docId, text, range)}
                     onAddInspiration={addInspiration}
+                onAskAi={askAi}
                     onFormat={formatDocument}
                     excludeScope={{ projectId, documentId: currentDoc }}
                     searchContext={{
@@ -2982,6 +3007,7 @@ export default function Writer({
                 foreshadows={foreshadowOptions}
                 onRecoverForeshadow={(id, docId, text, range) => void recoverForeshadow(id, docId, text, range)}
                 onAddInspiration={addInspiration}
+                onAskAi={askAi}
                 onFormat={formatDocument}
                 excludeScope={{ projectId, documentId: currentDoc }}
                 searchContext={{

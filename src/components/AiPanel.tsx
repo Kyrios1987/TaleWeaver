@@ -6,6 +6,7 @@ import { aiChatCancel, aiChatStream, api } from "../api/client";
 import { useAiState } from "../api/ai";
 import { activateAiModel, currentModelId, ensureAiModels, loadAiModels, type AiModelConfig } from "../aiModels";
 import { errText } from "../errors";
+import { onAskAi } from "../api/sync";
 import { htmlToText, normalizeOutline } from "../outline";
 import { joinedText } from "./panels/shared";
 import type { DocumentSummary, ManuscriptGroup, Marker, OutlineTreeNode, Planning } from "../types";
@@ -117,6 +118,8 @@ export default function AiPanel({
   const [streaming, setStreaming] = useState("");
   const streamIdRef = useRef<string | null>(null);
   const [tip, setTip] = useState("");
+  // 1.8.5：正文右键送来的选段（挂成引用，发送时拼进用户消息）
+  const [quote, setQuote] = useState<{ text: string; source: string } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   // 1.5.0 C8：范围与「互联网」是同一件事，只留一个 state，避免两处不同步
   const [scope, setScope] = useState<"full" | "chapter" | "internet">("full");
@@ -142,6 +145,25 @@ export default function AiPanel({
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages, busy, streaming]);
+
+  // 1.8.5：正文右键「发给 AI 助手」→ 这里挂成引用。事件是跨窗口的（面板可能开在独立窗），
+  // 所以按 projectId 判归属：别的作品发来的不接。
+  useEffect(() => {
+    let alive = true;
+    let off: (() => void) | undefined;
+    void onAskAi((r) => {
+      if (!alive || !projectId || r.projectId !== projectId) return;
+      setQuote({ text: r.text, source: r.source });
+      setTip("已收到引用，接着写下你的问题就行。");
+    }).then((fn) => {
+      if (alive) off = fn;
+      else fn();
+    });
+    return () => {
+      alive = false;
+      off?.();
+    };
+  }, [projectId]);
 
   // 1.8.4：会话跟书绑定。打开作品就把这本书的会话从库里读出来（以前只有 localStorage，
   // 换个浏览器/清一次缓存全没了）。读不到就当空列表——历史丢了不该挡住提问。
@@ -243,10 +265,22 @@ export default function AiPanel({
 
   async function send(text: string) {
     const q = text.trim();
-    if (!q || busy || !available) return;
-    const next: Msg[] = [...messages, { role: "user", content: q }];
+    // 1.8.5：只挂了引用、没敲问题，就按最常见的那句问
+    const asked = q || (quote ? "这段写得怎么样？有没有哪里别扭？" : "");
+    if (!asked || busy || !available) return;
+    const quoted = quote;
+    const body = quoted
+      ? [
+          `【引用 · ${quoted.source || "选段"}】`,
+          ...quoted.text.split("\n").map((l) => `> ${l}`),
+          "",
+          asked,
+        ].join("\n")
+      : asked;
+    const next: Msg[] = [...messages, { role: "user", content: body }];
     setMessages(next);
     setInput("");
+    setQuote(null);
     setBusy(true);
     setTip("");
     setStreaming("");
@@ -442,6 +476,15 @@ export default function AiPanel({
       )}
 
       <div className="mibi-inputbox">
+        {/* 1.8.5：正文里右键「发给 AI 助手」送来的选段。只挂成引用、不自动发，
+            也不覆盖正在敲的字——用户在下面接着写问题就行。 */}
+        {quote && (
+          <div className="mibi-quote" title={quote.text}>
+            <span className="mibi-quote-src">{quote.source ? `引用 · ${quote.source}` : "引用选段"}</span>
+            <span className="mibi-quote-text">{quote.text.replace(/\s+/g, " ").slice(0, 80)}</span>
+            <button onClick={() => setQuote(null)} title="取消引用">✕</button>
+          </div>
+        )}
         <div className="mibi-tools">
           <button className={showMount ? "active" : ""} onClick={() => setShowMount((v) => !v)} disabled={!projectId}>📎 本书</button>
           <button className={internet ? "active" : ""} onClick={() => setScope(internet ? "full" : "internet")}>🌐 互联网</button>

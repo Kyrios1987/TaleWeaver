@@ -61,6 +61,8 @@ interface Props {
   onNewCharacter?: (name: string) => string;
   onNewSetting?: (name: string) => string;
   onAddInspiration?: (text: string) => void;
+  /** 1.8.5：选段投给 AI 助手 */
+  onAskAi?: (text: string) => void;
   foreshadows?: ForeshadowOption[];
   onRecoverForeshadow?: (
     id: string,
@@ -110,6 +112,7 @@ const ScriptCard = forwardRef<ScriptCardHandle, Props>(function ScriptCard(
     onNewCharacter,
     onNewSetting,
     onAddInspiration,
+  onAskAi,
     foreshadows,
     onRecoverForeshadow,
     showFind = false,
@@ -744,6 +747,7 @@ const ScriptCard = forwardRef<ScriptCardHandle, Props>(function ScriptCard(
           onNewCharacter={onNewCharacter}
           onNewSetting={onNewSetting}
           onAddInspiration={onAddInspiration}
+          onAskAi={onAskAi}
           onMarksCleared={onMarksCleared}
           foreshadows={foreshadows}
           onRecoverForeshadow={onRecoverForeshadow}
