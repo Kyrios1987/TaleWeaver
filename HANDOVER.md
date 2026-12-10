@@ -239,11 +239,11 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **v1.8.3** 的三件事已完成：三处版本号 → `## 1.8.3` 段 → 三产物 + `RELEASE-NOTES-1.8.3.md`（剔除了标「维护者信息」那段）；1.8.2 的产物已挪进 `..\taleweaver-release-archive\`，`release/` 下只留最新一版。
 - **v1.8.4** 的产物已打齐：Setup / portable / zip + `RELEASE-NOTES-1.8.4.md`，1.8.3 的产物在 `..\taleweaver-release-archive\`。exe 冒烟过（页脚 `v1.8.4`，设置 → AI 接入 有预算输入框）。
 - **v1.8.5** 的四条 A 组 + 三条维护者向已完成，产物打齐（Setup / portable / zip + `RELEASE-NOTES-1.8.5.md`），1.8.4 及更早的产物在 `..\taleweaver-release-archive\`。四道闸全绿（`cargo test` 154 passed / 1 ignored）。
-- **1.9.0 已做**（提交 `fc50349` + `13fb3c1`）：S1 五处长文本请求补 `timeoutMs`、S2 新增 `POST /projects/{id}/documents/{doc}/ai-chat`（加法，旧 `/ai/chat` 未动）、S3 复核后**改判不做**（`judged` 只是 `source==="ai"` 的别名，删旁路会丢「回落过 vs 必须手填」）。
-- **1.8.5 的实机冒烟已补齐**（用 WebView2 远程调试驱动，见下）；`PLAN-1.9.0.md` 的 S0 待办可以划掉。
+- **原 1.9.0 的范围已经拆掉了**：S1/S2 随 1.8.5 内发完（提交 `fc50349` + `13fb3c1`），S1 五处长文本请求补 `timeoutMs`、S2 新增 `POST /projects/{id}/documents/{doc}/ai-chat`（加法，旧 `/ai/chat` 未动）、S3 复核后**改判不做**（`judged` 只是 `source==="ai"` 的别名，删旁路会丢「回落过 vs 必须手填」）。
+- **1.8.5 的实机冒烟已补齐**（用 WebView2 远程调试驱动，见下）；`PLAN-1.8.7.md` 的 S0 待办可以划掉。
 - **记住这条验证通道**：`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'` 启动 exe，然后用 `node cdp.mjs "<js>"` 连 `http://127.0.0.1:9222/json` 的 page target 执行任意 JS（`Runtime.evaluate`）。比像素点击可靠得多——窗口右栏在截图里常被判成"没渲染"，实际 `document.querySelector('.icon-rail').getBoundingClientRect()` 一直在右边 64px 处。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
-- **1.9.0 的范围已单独成文：`PLAN-1.9.0.md`**（S0 补 1.8.5 实机冒烟 → S1 长文本超时 → S2 带上下文的 ai-chat 路由 → S3 `MapNode.judged`；不做清单里写明了 P1#5 / P1#7 / P3#13 / P3#14 为什么不进这一版）。
+- **下一版是 1.8.7（不是 1.9.0）**：范围见 `PLAN-1.8.7.md` —— 只剩 `source`/`touched` 漂移这一件事（给节点记「谁写的」+ 写入路径统一盖章）。S1/S2 已在 1.8.5 发完，S3 的 `judged` 方案已作废，所以这是一个补丁级的数据修正，不升 minor。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
 
