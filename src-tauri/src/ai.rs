@@ -1,6 +1,9 @@
 // AI 接入：OpenAI 兼容 API（默认 DeepSeek 的接口地址），唯一联网功能
 // 配置持久化到 数据目录/ai.json；API Key 由用户自己填，出厂为空（开发机上可由环境变量注入，仅 debug）
+use std::collections::HashSet;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -85,6 +88,54 @@ pub fn thinking_kind(base_url: &str, model: &str) -> &'static str {
 /// 只有 DeepSeek 提供官方余额查询接口（`GET /user/balance`）；其余平台手动维护余额。
 fn supports_balance_query(base_url: &str) -> bool {
     base_url.to_ascii_lowercase().contains("deepseek")
+}
+
+/// 流式对话往外推的一帧。`main.rs` 只负责把它转成 Tauri 事件。
+pub enum StreamEvent {
+    Delta { id: String, text: String },
+    Done { id: String, finish_reason: String, usage: Value, cancelled: bool },
+    Failed { id: String, message: String },
+}
+
+impl StreamEvent {
+    pub fn payload(self) -> Value {
+        match self {
+            StreamEvent::Delta { id, text } => json!({ "id": id, "kind": "delta", "text": text }),
+            StreamEvent::Done { id, finish_reason, usage, cancelled } => json!({
+                "id": id,
+                "kind": "done",
+                "finishReason": finish_reason,
+                "usage": usage,
+                "cancelled": cancelled,
+            }),
+            StreamEvent::Failed { id, message } => {
+                json!({ "id": id, "kind": "failed", "message": message })
+            }
+        }
+    }
+}
+
+/// 流式请求的中断登记表：id 一旦登记，读取循环下一行就收尾返回。
+///
+/// 用全局静态而不是 Service 字段：`ai_chat_cancel` 命令和跑流的那个线程
+/// 分属两边，把状态藏在 Service 里反而要绕着传一圈。id 由前端每次请求现生成
+/// （`crypto.randomUUID()`），登记表本身不会无限长——流结束时 `clear_cancel` 会摘掉。
+static STREAM_CANCELS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+fn cancels() -> &'static Mutex<HashSet<String>> {
+    STREAM_CANCELS.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+pub fn cancel_stream(id: &str) {
+    cancels().lock().unwrap().insert(id.to_owned());
+}
+
+pub fn clear_cancel(id: &str) {
+    cancels().lock().unwrap().remove(id);
+}
+
+fn is_cancelled(id: &str) -> bool {
+    cancels().lock().unwrap().contains(id)
 }
 
 pub struct AiService {
@@ -428,6 +479,152 @@ impl AiService {
             .to_owned();
         Ok(json!({ "content": content, "usage": usage, "finishReason": finish_reason }))
     }
+
+    /// 1.8.4：流式对话（SSE 增量）。
+    ///
+    /// 为什么不给 reqwest 加 `stream` feature：`Cargo.toml` 里 reqwest 声明的是
+    /// `default-features = false, features = ["json","rustls-tls","blocking"]`，
+    /// 加 feature 就是动依赖面，而本项目对「不升级依赖」有明确约定（feature 也算）。
+    /// 好在 blocking 的 `Response` 本身实现 `io::Read`，SSE 又只是「一行一条 data:」的
+    /// 纯文本协议，于是这里单线程阻塞读 + 手解析：每凑出一段增量就回调一次，
+    /// 由 `main.rs` 转成 Tauri 事件推给前端。
+    ///
+    /// 配置装配刻意跟 `chat()` 写成两份而不是抽公共函数：`chat()` 是脑图转换、
+    /// 章纲提取、校对面板共用的老链路，1.8.4 不动它的任何一行。
+    pub fn chat_stream<F>(&self, id: &str, body: &Value, mut emit: F) -> Result<(), String>
+    where
+        F: FnMut(StreamEvent),
+    {
+        let (api_key, base_url, model, effort, budget) = {
+            let cfg = self.config.read().unwrap();
+            (
+                cfg.api_key.clone(),
+                cfg.base_url.clone(),
+                cfg.model.clone(),
+                cfg.reasoning_effort.clone(),
+                cfg.thinking_budget,
+            )
+        };
+        if base_url.trim().is_empty() || model.trim().is_empty() {
+            return Err("尚未配置模型，请到 设置 → AI 接入 添加模型".into());
+        }
+        if api_key.is_empty() {
+            return Err("尚未接入 API，请在设置里填写 API Key".into());
+        }
+        let messages = body["messages"].clone();
+        if messages.is_null() || messages.as_array().is_none_or(Vec::is_empty) {
+            return Err("缺少对话内容".into());
+        }
+        let model = body["model"].as_str().unwrap_or(&model).to_owned();
+        let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
+        let mut payload = json!({
+            "model": model,
+            "messages": messages,
+            "temperature": body["temperature"].as_f64().unwrap_or(0.7),
+            "stream": true,
+            // 要 usage 就必须显式索要：OpenAI 兼容实现里流式默认不返回用量
+            "stream_options": { "include_usage": true },
+        });
+        match thinking_kind(&base_url, &model) {
+            "effort" => {
+                if let Some(value) = effort.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+                    payload["reasoning_effort"] = json!(value);
+                }
+            }
+            "budget" => {
+                if let Some(value) = budget {
+                    payload["google"] = json!({ "thinking_config": { "thinking_budget": value } });
+                }
+            }
+            _ => {}
+        }
+        let timeout = body["timeoutMs"]
+            .as_u64()
+            .map(|ms| ms.clamp(5_000, 180_000));
+        let mut req = self.client.post(&url).bearer_auth(&api_key).json(&payload);
+        if let Some(ms) = timeout {
+            req = req.timeout(std::time::Duration::from_millis(ms));
+        }
+        let resp = req.send().map_err(|e| {
+            if e.is_timeout() {
+                format!("请求超时（{} 秒）", timeout.unwrap_or(0) / 1000)
+            } else {
+                format!("请求失败：{e}")
+            }
+        })?;
+        let status = resp.status();
+        if !status.is_success() {
+            let text = resp.text().unwrap_or_default();
+            return Err(format!("API 返回错误（{status}）：{}", truncate(&text, 300)));
+        }
+
+        let mut reader = BufReader::new(resp);
+        let mut line = String::new();
+        let mut content = String::new();
+        let mut finish_reason = String::new();
+        let mut usage = Value::Null;
+        let mut cancelled = false;
+        loop {
+            line.clear();
+            match reader.read_line(&mut line) {
+                Ok(0) => break,
+                Ok(_) => {}
+                Err(e) => {
+                    // 读到一半断了：已经推给用户的字收不回来，按「已收到的内容」收尾，
+                    // 只有一个字都没收到才当成失败上报。
+                    if content.is_empty() {
+                        return Err(format!("读取流失败：{e}"));
+                    }
+                    break;
+                }
+            }
+            // 中断检查放在每一行前面：blocking 读没有 AbortSignal，
+            // 这是唯一能在流中途停下的位置（也是「停止」按钮的实际生效粒度）。
+            if is_cancelled(id) {
+                cancelled = true;
+                break;
+            }
+            let Some(rest) = line.trim_end().strip_prefix("data:") else { continue };
+            let data = rest.trim();
+            if data.is_empty() {
+                continue;
+            }
+            if data == "[DONE]" {
+                break;
+            }
+            let Ok(chunk) = serde_json::from_str::<Value>(data) else { continue };
+            if let Some(msg) = chunk["error"]["message"].as_str() {
+                return Err(format!("接口返回错误：{}", truncate(msg, 300)));
+            }
+            if let Some(delta) = chunk["choices"][0]["delta"]["content"].as_str() {
+                if !delta.is_empty() {
+                    content.push_str(delta);
+                    emit(StreamEvent::Delta { id: id.to_owned(), text: delta.to_owned() });
+                }
+            }
+            if let Some(fr) = chunk["choices"][0]["finish_reason"].as_str() {
+                if !fr.is_empty() {
+                    finish_reason = fr.to_owned();
+                }
+            }
+            if !chunk["usage"].is_null() {
+                usage = chunk["usage"].clone();
+            }
+        }
+        clear_cancel(id);
+
+        // token 统计与 chat() 同一口径：统计落不了盘也不能影响已经推出去的内容
+        let prompt_tokens = usage["prompt_tokens"].as_i64().unwrap_or(0);
+        let completion_tokens = usage["completion_tokens"].as_i64().unwrap_or(0);
+        if prompt_tokens > 0 || completion_tokens > 0 {
+            let mut cfg = self.config.write().unwrap();
+            cfg.tokens_prompt += prompt_tokens;
+            cfg.tokens_completion += completion_tokens;
+            let _ = self.persist(&cfg);
+        }
+        emit(StreamEvent::Done { id: id.to_owned(), finish_reason, usage, cancelled });
+        Ok(())
+    }
 }
 
 fn truncate(s: &str, n: usize) -> String {
@@ -753,6 +950,111 @@ mod tests {
             elapsed < std::time::Duration::from_secs(7),
             "必须在 7 秒内失败（超时 5s / 对端 8s），实际用了 {elapsed:?}"
         );
+        let _ = handle.join();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 假 SSE 服务端：收下请求后按 `frames` 逐条吐 `data:` 行，最后补 `[DONE]`。
+    ///
+    /// 用 `Transfer-Encoding: chunked` 的真实写法（不自带 Content-Length），
+    /// 这样 `read_line` 走的是「边到边读」的路径，跟线上一致。
+    fn sse_server(frames: Vec<String>) -> (String, std::thread::JoinHandle<()>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("绑定本地端口失败");
+        let addr = format!("http://{}", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut buf = [0u8; 4096];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n",
+                );
+                let mut write_chunk = |body: &str| {
+                    let bytes = body.as_bytes();
+                    let _ = write!(&mut stream, "{:x}\r\n", bytes.len());
+                    let _ = stream.write_all(bytes);
+                    let _ = stream.write_all(b"\r\n");
+                };
+                for frame in frames {
+                    write_chunk(&frame);
+                }
+                write_chunk("data: [DONE]\n\n");
+                let _ = stream.write_all(b"0\r\n\r\n");
+                let _ = stream.flush();
+            }
+        });
+        (addr, handle)
+    }
+
+    /// 证伪「流式真的在解析 SSE」：三帧增量 + 一帧带 finish_reason，
+    /// 断言拼出来的正文、增量条数、finish_reason 全都对得上。
+    /// 若把读循环换成 `resp.text()` 一次性读完，这条会拿到 0 段增量并失败。
+    #[test]
+    fn chat_stream_parses_sse_deltas() {
+        let (addr, handle) = sse_server(vec![
+            "data: {\"choices\":[{\"delta\":{\"content\":\"雾\"}}]}\n\n".into(),
+            "data: {\"choices\":[{\"delta\":{\"content\":\"从三点钟\"}}]}\n\n".into(),
+            "data: {\"choices\":[{\"delta\":{\"content\":\"开始压过来。\"},\"finish_reason\":\"stop\"}]}\n\n".into(),
+        ]);
+        let dir = std::env::temp_dir().join(format!("tw-ai-sse-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" })).unwrap();
+
+        let mut deltas: Vec<String> = Vec::new();
+        let mut done = None;
+        service
+            .chat_stream("t1", &json!({ "messages": [{ "role": "user", "content": "hi" }] }), |ev| {
+                match ev {
+                    StreamEvent::Delta { text, .. } => deltas.push(text),
+                    other => done = Some(other),
+                }
+            })
+            .expect("流式请求不该失败");
+
+        assert_eq!(deltas, vec!["雾", "从三点钟", "开始压过来。"]);
+        match done.expect("必须收到 done 帧") {
+            StreamEvent::Done { finish_reason, cancelled, .. } => {
+                assert_eq!(finish_reason, "stop");
+                assert!(!cancelled);
+            }
+            _ => panic!("最后一帧应当是 Done"),
+        }
+        let _ = handle.join();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 证伪「停止只是个前端开关」：先登记取消再发请求，读循环必须在第一行就收尾，
+    /// 且把 cancelled 如实报上去（前端据此显示「已停止」而不是「无返回内容」）。
+    #[test]
+    fn chat_stream_honours_cancel_before_first_delta() {
+        let (addr, handle) = sse_server(vec![
+            "data: {\"choices\":[{\"delta\":{\"content\":\"不该出现\"}}]}\n\n".into(),
+        ]);
+        let dir = std::env::temp_dir().join(format!("tw-ai-cancel-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let service = AiService::new(&dir, None);
+        service.set_config(&json!({ "baseUrl": addr, "model": "m", "apiKey": "k" })).unwrap();
+
+        let id = format!("cancel-{}", uuid::Uuid::new_v4());
+        super::cancel_stream(&id);
+
+        let mut deltas = 0;
+        let mut cancelled = false;
+        service
+            .chat_stream(&id, &json!({ "messages": [{ "role": "user", "content": "hi" }] }), |ev| {
+                match ev {
+                    StreamEvent::Delta { .. } => deltas += 1,
+                    StreamEvent::Done { cancelled: c, .. } => cancelled = c,
+                    _ => {}
+                }
+            })
+            .expect("被取消也应当是 Ok（半截内容有效）");
+
+        assert_eq!(deltas, 0, "取消后不该再往外推内容");
+        assert!(cancelled, "done 帧必须标记 cancelled");
+        // 登记表要被自己清干净，否则同一个 id 复用时永远收不到内容
+        assert!(!super::is_cancelled(&id));
         let _ = handle.join();
         let _ = std::fs::remove_dir_all(&dir);
     }

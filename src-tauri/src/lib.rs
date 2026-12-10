@@ -1,6 +1,6 @@
 pub mod service;
 pub mod store;
-mod ai;
+pub mod ai;
 pub mod ai_context;
 mod docx;
 mod import;

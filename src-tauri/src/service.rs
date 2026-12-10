@@ -76,6 +76,12 @@ impl Service {
     }
 
     /// 当前作品库路径（供 UI 显示）
+    /// 1.8.4：供流式对话命令取用。返回 `Arc` 而不是 `&AiService`，
+    /// 是因为流跑在单独线程里，`State<Service>` 的借用活不到那么久。
+    pub fn ai_handle(&self) -> Arc<AiService> {
+        self.ai.clone()
+    }
+
     pub fn library_path(&self) -> PathBuf {
         self.projects.read().unwrap().clone()
     }

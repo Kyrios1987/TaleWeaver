@@ -23,6 +23,38 @@ fn quit_after_flush(app: AppHandle) {
     app.exit(0);
 }
 
+/// 1.8.4：流式对话。事件名固定，靠 payload 里的 `id` 分流，
+/// 这样同一个面板开多路流也不会串台。
+const AI_STREAM: &str = "ai-stream";
+
+/// 起一个线程跑流，立刻返回。
+///
+/// 不走 `project_request` 那条手写路由：那条路是「一请求一响应」的，
+/// 拿不到增量。Tauri 的 invoke 也没有 AbortSignal，所以「停止」是
+/// 另一条命令 `ai_chat_cancel`，只负责打标记，由读循环自己收尾。
+#[tauri::command]
+fn ai_chat_stream(app: AppHandle, service: State<'_, Service>, id: String, body: Value) -> Result<(), String> {
+    let ai = service.ai_handle();
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        let stream_id = id.clone();
+        let res = ai.chat_stream(&stream_id, &body, |event| {
+            let _ = handle.emit(AI_STREAM, event.payload());
+        });
+        if let Err(e) = res {
+            let _ = handle.emit(AI_STREAM, taleweaver::ai::StreamEvent::Failed { id, message: e }.payload());
+        }
+    });
+    Ok(())
+}
+
+/// 停止某一路流：只打标记，读循环在下一行收尾（已推出去的内容保留）。
+#[tauri::command]
+fn ai_chat_cancel(id: String) -> Result<(), String> {
+    taleweaver::ai::cancel_stream(&id);
+    Ok(())
+}
+
 #[tauri::command]
 async fn project_request(
     service: State<'_, Service>,
@@ -359,7 +391,9 @@ fn main() {
             open_panel_window,
             open_mindmap_window,
             save_export_file,
-            quit_after_flush
+            quit_after_flush,
+            ai_chat_stream,
+            ai_chat_cancel
         ])
         .run(tauri::generate_context!())
         .expect("could not open TaleWeaver desktop window");

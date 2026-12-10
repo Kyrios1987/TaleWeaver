@@ -2,7 +2,7 @@
 // 只保留自由提问；完善 / 生成 / 校对 / 起名 / 智能提取 / 作品内问答 / 批注建议全部移除。
 // 一致性检查移到写作页顶栏（单独浮层）。
 import { useEffect, useMemo, useRef, useState } from "react";
-import { aiChatAuto, api } from "../api/client";
+import { aiChatCancel, aiChatStream } from "../api/client";
 import { useAiState } from "../api/ai";
 import { activateAiModel, currentModelId, ensureAiModels, loadAiModels, type AiModelConfig } from "../aiModels";
 import { errText } from "../errors";
@@ -83,6 +83,9 @@ export default function AiPanel({
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // 1.8.4：流式生成中的累积文本（空串 = 还没吐第一个字，界面上显示「思考中…」）
+  const [streaming, setStreaming] = useState("");
+  const streamIdRef = useRef<string | null>(null);
   const [tip, setTip] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   // 1.5.0 C8：范围与「互联网」是同一件事，只留一个 state，避免两处不同步
@@ -182,6 +185,11 @@ export default function AiPanel({
     setInput("");
     setBusy(true);
     setTip("");
+    setStreaming("");
+    // 1.8.4：这一路流的身份。停止按钮拿它去打 aiChatCancel —— 只是打个标记，
+    // 真正收尾在 Rust 的读循环里（已经推出去的字不会收回）。
+    const id = crypto.randomUUID();
+    streamIdRef.current = id;
     try {
       const ctx = await buildContext();
       const system = [
@@ -189,18 +197,25 @@ export default function AiPanel({
         internet ? "回答时如接口支持，请联网核对最新信息；不支持联网就按现有知识回答。" : "",
         ctx ? `当前上下文：\n${ctx}` : "",
       ].filter(Boolean).join("\n\n");
-      const r = await aiChatAuto([
-        { role: "system", content: system },
-        ...next,
-      ]);
-      const withAnswer = [...next, { role: "assistant" as const, content: r.content || "（无返回内容）" }];
+      const r = await aiChatStream(
+        id,
+        { messages: [{ role: "system", content: system }, ...next] },
+        (delta) => setStreaming((prev) => prev + delta),
+      );
+      // 停止也算「有结果」：半截答案照常进历史，只在提示里说明它被截断了
+      const answer = r.content || (r.cancelled ? "（已停止）" : "（无返回内容）");
+      const withAnswer: Msg[] = [...next, { role: "assistant" as const, content: answer }];
       setMessages(withAnswer);
       record(withAnswer);
-      void api.aiConfig().catch(() => {});
+      if (r.cancelled) setTip("已停止生成，以上为已收到的部分。");
+      // 1.8.1 的老规矩：输出被上限截断要如实说，别让用户以为模型不行
+      else if (r.finishReason === "length") setTip("回答触到输出上限被截断，可以让我接着写。");
     } catch (e) {
       setTip(`出错：${errText(e)}`);
     } finally {
       setBusy(false);
+      setStreaming("");
+      streamIdRef.current = null;
     }
   }
 
@@ -342,7 +357,7 @@ export default function AiPanel({
         {messages.map((m, i) => (
           <div key={i} className={`mibi-msg ${m.role}`}>{m.content}</div>
         ))}
-        {busy && <div className="mibi-msg assistant">思考中…</div>}
+        {busy && <div className="mibi-msg assistant">{streaming || "思考中…"}</div>}
       </div>
 
       {mounted.length > 0 && (
@@ -376,7 +391,21 @@ export default function AiPanel({
               void send(input);
             }}
           />
-          <button className="mibi-send" disabled={!available || busy || !input.trim()} onClick={() => void send(input)}>➤</button>
+          {/* 1.8.4：生成中把发送键换成停止键——同位置替换，不给用户找按钮的负担 */}
+          {busy ? (
+            <button
+              className="mibi-send"
+              title="停止生成（已收到的内容保留）"
+              onClick={() => {
+                const id = streamIdRef.current;
+                if (id) void aiChatCancel(id);
+              }}
+            >
+              ■
+            </button>
+          ) : (
+            <button className="mibi-send" disabled={!available || !input.trim()} onClick={() => void send(input)}>➤</button>
+          )}
         </div>
       </div>
 

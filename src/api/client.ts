@@ -1,4 +1,5 @@
 // 后端 RPC 封装 —— 统一走 project_request 命令
+import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AiConfigStatus,
@@ -301,4 +302,76 @@ export async function aiChatAuto(
   configCache ??= api.aiConfig();
   const cfg = await configCache.catch(() => null);
   return api.aiChat(messages, cfg?.thinkingModel || undefined);
+}
+
+// ── 1.8.4 流式对话 ────────────────────────────────────────────────
+// 为什么不复用一个 invoke 拿结果：Tauri 的 invoke 是「一请求一响应」，
+// 中间态全靠 `emit` 事件推。事件名固定成 "ai-stream"，用 payload.id 分流。
+
+export interface AiStreamEvent {
+  id: string;
+  kind: "delta" | "done" | "failed";
+  /** kind=delta 时的增量文本 */
+  text?: string;
+  /** kind=done：上游 finish_reason（stop / length / 空串） */
+  finishReason?: string;
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  /** kind=done：是否被「停止」按钮截断（已收到的内容仍然有效） */
+  cancelled?: boolean;
+  /** kind=failed：给用户看的错误文案 */
+  message?: string;
+}
+
+/**
+ * 起一路流，等它收尾。返回的 Promise 在「done / failed」时 settle：
+ *
+ * - 正常结束 → `{ content, finishReason, usage }`
+ * - 用户点了停止 → `{ content: 已收到的部分, cancelled: true }`（不抛错，半截答案也是答案）
+ * - 后端报错 → reject，message 直接可展示
+ *
+ * `onDelta` 每来一段增量调一次，调用方自己累加（这样面板的 setState 只动一个字符串）。
+ */
+export async function aiChatStream(
+  id: string,
+  body: { messages: { role: string; content: string }[]; model?: string; temperature?: number },
+  onDelta: (text: string) => void,
+): Promise<{ content: string; finishReason: string; cancelled: boolean; usage: AiStreamEvent["usage"] }> {
+  let acc = "";
+  let settle!: (v: { content: string; finishReason: string; cancelled: boolean; usage: AiStreamEvent["usage"] }) => void;
+  let fail!: (e: Error) => void;
+  const done = new Promise<{ content: string; finishReason: string; cancelled: boolean; usage: AiStreamEvent["usage"] }>(
+    (resolve, reject) => {
+      settle = resolve;
+      fail = reject;
+    },
+  );
+  const unlisten = await listen<AiStreamEvent>("ai-stream", (event) => {
+    const e = event.payload;
+    if (!e || e.id !== id) return;
+    if (e.kind === "delta") {
+      const text = e.text ?? "";
+      acc += text;
+      if (text) onDelta(text);
+      return;
+    }
+    unlisten();
+    if (e.kind === "done") {
+      settle({ content: acc, finishReason: e.finishReason ?? "", cancelled: Boolean(e.cancelled), usage: e.usage });
+    } else {
+      fail(new Error(e.message || "流式请求失败"));
+    }
+  });
+  try {
+    await invoke("ai_chat_stream", { id, body });
+  } catch (err) {
+    // invoke 都没发出去（命令缺失 / 参数序列化失败）：别留下一个永远等不到事件的监听器
+    unlisten();
+    throw err;
+  }
+  return done;
+}
+
+/** 停止某一路流：后端在下一行 SSE 处收尾，已推出去的内容保留 */
+export async function aiChatCancel(id: string): Promise<void> {
+  await invoke("ai_chat_cancel", { id });
 }
