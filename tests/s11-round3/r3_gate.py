@@ -10,7 +10,7 @@ import glob
 import os
 import sqlite3
 
-ROOT = r"C:/Users/1/WorkBuddy/spaces/2026_12_06_03-58-59/taleweaver"
+ROOT = r"O:/software/taleweaver"
 MIG = os.path.join(ROOT, "storage", "migrations")
 OUT = []
 FAIL = []

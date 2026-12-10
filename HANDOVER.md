@@ -28,7 +28,7 @@ Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite）
 | Node | `C:\Users\1\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`（v24.21.0）。**PATH 里没有 node / npm**，命令要写全路径 |
 | Python | `C:\Users\1\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（做截图拼图，装了 Pillow） |
 | cargo | 正常在 PATH，但**必须在 `src-tauri/` 目录下跑** |
-| 仓库根 | `C:\Users\1\WorkBuddy\spaces\2026_12_06_03-58-59\taleweaver` |
+| 仓库根 | `O:\software\taleweaver` |
 | 用户数据 | `%USERPROFILE%\Documents\TaleWeaver\`（`library.db` + 各作品目录 + `ai.json` + `.trash`） |
 
 ### 2.2 常用命令

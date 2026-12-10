@@ -3,7 +3,7 @@
 # 用法：bash tests/run-reg-batch.sh <批次名> <脚本名1> <脚本名2> ...
 # 每脚本单独日志到 tests/logs/reg-<name>.log，超时 300s 记为 TIMEOUT，不阻断整批。
 set -u
-EXE_ABS="C:/Users/1/WorkBuddy/spaces/2026_12_06_03-58-59/taleweaver/src-tauri/target/release/TaleWeaver.exe"
+EXE_ABS="O:/software/taleweaver/src-tauri/target/release/TaleWeaver.exe"
 BATCH="$1"; shift
 SUMMARY="tests/logs/reg-summary-${BATCH}.log"
 : > "$SUMMARY"

@@ -19,7 +19,7 @@ import time
 import uuid
 
 MIG = os.path.join(
-    r"C:\Users\1\WorkBuddy\spaces\2026_12_06_03-58-59\taleweaver", "storage", "migrations")
+    r"O:\software\taleweaver", "storage", "migrations")
 TMP = r"C:\Users\1\AppData\Local\Temp\s11r2"
 OUT = []
 FAILS = []

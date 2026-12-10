@@ -33,7 +33,7 @@ import sqlite3
 import uuid
 
 MIG = os.path.join(
-    r"C:\Users\1\WorkBuddy\spaces\2026_12_06_03-58-59\taleweaver", "storage", "migrations")
+    r"O:\software\taleweaver", "storage", "migrations")
 OUT = []
 FAILS = []
 

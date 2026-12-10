@@ -16,7 +16,7 @@ import struct
 import subprocess
 import zipfile
 
-FIX = (r"C:\Users\1\WorkBuddy\spaces\2026_12_06_03-58-59\taleweaver"
+FIX = (r"O:\software\taleweaver"
        r"\tests\fixtures\mindmap")
 PROBE = (r"C:\Users\1\AppData\Local\Temp\s11r2\zipprobe\target\debug\zipprobe.exe")
 GEN = r"C:\Users\1\AppData\Local\Temp\s11r2\gbk"

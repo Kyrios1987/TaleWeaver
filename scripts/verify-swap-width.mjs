@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
-const ROOT = "C:/Users/1/WorkBuddy/spaces/2026_12_06_03-58-59/taleweaver";
+const ROOT = "O:/software/taleweaver";
 const EXE = path.join(ROOT, "src-tauri/target/release/TaleWeaver.exe");
 const TMP = path.join(os.tmpdir(), "tw-swap-width");
 const DATA = path.join(TMP, "data");
