@@ -4,6 +4,17 @@
 
 ## 未发布
 
+### 修复：「导出后定位文件」对带空格的路径失效（且不报错）
+
+`reveal_in_folder` 用 `Command::new("explorer").arg(format!("/select,\"{}\"", path))`：
+std 会按 CRT 规则把整个参数再包一层引号、并把内部的 `"` 转义成 `\"`，
+explorer 收到的不是它要的 `/select,"路径"` 形状。`explorer` 天生不报错、`spawn` 也返回 Ok，
+所以表现只是「点了没反应 / 打开到别处」——中文用户的导出目录几乎都带空格。
+
+- 改为 `raw_arg(select_arg(path))`：命令行与在运行框里手敲的完全一致。
+- 测试 `reveal_argument_keeps_explorer_shape_for_paths_with_spaces` 钉死形状（逗号后无空格、路径带引号、无 `\"` 转义）；
+  先红后绿：去掉引号即转红（101）。
+
 ### 修复：`settings.json` 写坏时，用户选定的作品库位置会被悄悄清掉
 
 `settings.json` 里存着「作品库在哪」（`library`）和插件开关。它原来是 `fs::write` 直接覆盖写：

@@ -460,14 +460,24 @@ fn title(value: &Value, fallback: Option<&str>) -> Result<String> {
     Ok(title.into())
 }
 
+/// explorer 的 `/select` 参数。**必须按原始命令行拼**（见 `reveal_in_folder` 里的 `raw_arg`）：
+/// std 的 `.arg()` 会按 CRT 规则把整个参数再包一层引号、并把内部的 `"` 转义成 `\"`，
+/// explorer 拿到的就成了 `"/select,\"C:\..."`——路径里带空格时（中文用户十有八九）
+/// 定位会跑到别的地方，而且不报错。
+#[cfg(target_os = "windows")]
+fn select_arg(path: &Path) -> String {
+    format!("/select,\"{}\"", path.display())
+}
+
 /// 在系统文件管理器里定位文件（本项目只做 Windows，用 explorer /select）
 fn reveal_in_folder(path: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         use std::process::Command;
         if path.is_file() {
-            // /select, 与路径之间不能有空格，含空格的路径要加引号
-            Command::new("explorer").arg(format!("/select,\"{}\"", path.display())).spawn()?;
+            // 与在运行框里手敲 `/select,"C:\...\x.docx"` 完全一致：逗号后不加空格，路径加引号
+            Command::new("explorer").raw_arg(select_arg(path)).spawn()?;
         } else {
             let dir = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
             Command::new("explorer").arg(dir.as_os_str()).spawn()?;
@@ -550,8 +560,7 @@ mod tests {
     }
 
     #[test]
-    fn unknown_route_and_wrong_method_are_both_not_found() {
-        let scratch = Scratch::new();
+    fn unknown_route_and_wrong_method_are_both_not_found() {        let scratch = Scratch::new();
         let service = service(&scratch);
         let id = seed_project(&service);
         let path = format!("/projects/{id}/structure/apply");
@@ -603,5 +612,18 @@ mod tests {
             "空标题的错误文案不该提到写入，实得：{}",
             error.message
         );
+    }
+
+    /// 「导出后在资源管理器里定位」这句只差一个参数，但错法很隐蔽：
+    /// 用 `.arg("/select,\"路径\"")` 时 std 会再包一层引号并转义内部的 `"`，
+    /// explorer 收不到它要的形状——带空格的路径（中文用户几乎必然）会定位失败，
+    /// 而且 spawn 照样返回 Ok，界面上一点提示都没有。
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn reveal_argument_keeps_explorer_shape_for_paths_with_spaces() {
+        let arg = select_arg(Path::new(r"C:\Users\1\我的 小说\第一章.docx"));
+        assert_eq!(arg, r#"/select,"C:\Users\1\我的 小说\第一章.docx""#);
+        assert!(!arg.contains("/select, "), "逗号后不能有空格，explorer 不认");
+        assert!(!arg.contains(r#"\""#), "不能出现 std 那层 \\\" 转义");
     }
 }
