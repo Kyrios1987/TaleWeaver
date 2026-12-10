@@ -3,6 +3,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../api/client";
+import type { AiContextStats } from "../api/client";
 import { docNodes, fromBackend, normalizeRuns, toBackend } from "../document";
 import { HIGHLIGHT_KEYS, recoverPairInTransaction, type HighlightKey } from "../marks";
 import {
@@ -2258,28 +2259,40 @@ export default function Writer({
     );
   }
 
-  // AI 助手上下文（当前章正文 + 角色 + 设定）
-  const aiContext = useMemo(() => {
-    const chars = planning.content.characters ?? [];
-    const settings = planning.content.settings ?? [];
+  // AI 上下文（1.8.3）：改由后端组装 —— 本章正文 / 上一章结尾 / 本章章纲 / 总纲 /
+  // 命中角色（带表格字段与别名）/ 命中设定（连带祖先链）全在 Rust 侧算，前端只把
+  // 「编辑器里还没落盘的最新稿」带过去。旧实现是平铺全书角色+设定、正文 3000 字截断。
+  const [aiContext, setAiContext] = useState("");
+  const [aiContextStats, setAiContextStats] = useState<AiContextStats | null>(null);
+  useEffect(() => {
+    if (!currentDoc) {
+      setAiContext("");
+      setAiContextStats(null);
+      return;
+    }
     // 剧本卡片按「人物：台词」给文本，普通正文按段落给
-    const raw = isScriptKind(details?.type)
+    const latest = isScriptKind(details?.type)
       ? cardText(card)
       : work
         ? jsonToText(work.document)
         : "";
-    const docText = raw.slice(0, 3000);
-    const charLines = chars.map((c) => `- ${c.name}：${c.bio ?? ""}`).join("\n");
-    const settingLines = settings.map((s) => `- ${s.name}：${s.content ?? ""}`).join("\n");
-    return [
-      "【当前章正文】",
-      docText || "（暂无正文）",
-      "【角色】",
-      charLines || "（暂无）",
-      "【设定】",
-      settingLines || "（暂无）",
-    ].join("\n");
-  }, [planning.content, work, card, details?.type]);
+    let cancelled = false;
+    // 打字时不必每键一次往返：停手 600ms 再取
+    const timer = window.setTimeout(() => {
+      void api
+        .aiContext(projectId, currentDoc, latest)
+        .then((r) => {
+          if (cancelled) return;
+          setAiContext(r.text);
+          setAiContextStats(r.stats);
+        })
+        .catch(() => {});
+    }, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [projectId, currentDoc, planning.content, work, card, details?.type]);
 
   /**
    * 一致性检查按范围取正文（1.5.0 A10）。
@@ -3090,6 +3103,11 @@ export default function Writer({
               {activePanel === "ai" && (
                 <AiPanel
                   context={aiContext}
+                  contextSummary={
+                    aiContextStats
+                      ? `上下文 ${aiContextStats.charactersHit}/${aiContextStats.charactersTotal} 角色 · ${aiContextStats.settingsHit}/${aiContextStats.settingsTotal} 设定 · ${aiContextStats.used} 字`
+                      : undefined
+                  }
                   projectId={projectId}
                   groups={details.groups}
                   documents={details.documents}

@@ -1,6 +1,7 @@
 pub mod service;
-mod store;
+pub mod store;
 mod ai;
+pub mod ai_context;
 mod docx;
 mod import;
 mod mindmap;

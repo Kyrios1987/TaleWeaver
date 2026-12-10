@@ -273,7 +273,8 @@ fn count_text(value: &Value) -> i64 {
 }
 
 // 导出：提取正文段落（标记是 Mark，不进入 text，天然剔除）
-fn paragraphs(value: &Value) -> Vec<String> {
+// pub(crate)：写前上下文包（ai_context）也要按同一口径取正文，避免两套解析漂移
+pub(crate) fn paragraphs(value: &Value) -> Vec<String> {
     value["nodes"].as_array().into_iter().flatten()
         .map(|block| block["content"].as_array().into_iter().flatten()
             .filter_map(|run| run["text"].as_str())

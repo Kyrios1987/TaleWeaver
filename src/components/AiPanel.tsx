@@ -11,8 +11,11 @@ import { joinedText } from "./panels/shared";
 import type { DocumentSummary, ManuscriptGroup, Marker, OutlineTreeNode, Planning } from "../types";
 
 interface Props {
-  /** 当前章正文 + 角色 + 设定（没有挂载内容时的兜底上下文） */
+  /** 后端组装的写前上下文包（本章正文 / 上一章结尾 / 章纲 / 总纲 / 命中角色 / 命中设定）。
+   *  1.8.3 起这是「始终在场」的底座，挂载内容叠加在它上面，不再互相顶掉。 */
   context?: string;
+  /** 底座包的一句话概况（命中几个角色 / 几条设定 / 占了多少预算），只用于界面提示 */
+  contextSummary?: string;
   projectId?: string;
   groups?: ManuscriptGroup[];
   documents?: DocumentSummary[];
@@ -65,6 +68,7 @@ function saveChats(list: Chat[]) {
 
 export default function AiPanel({
   context,
+  contextSummary,
   projectId,
   groups = [],
   documents = [],
@@ -155,10 +159,18 @@ export default function AiPanel({
     setActiveId(id);
   }
 
+  /**
+   * 上下文 = 后端上下文包（底座，始终在）+ 挂载内容（叠加）。
+   *
+   * 1.8.3 之前是互斥的：`if (mounted.length) … else if (context)` —— 一旦挂了章节正文，
+   * 角色和设定整块被丢掉，问「这个人的背景是什么」就答不上来。现在两样都给。
+   */
   async function buildContext(): Promise<string> {
     const parts: string[] = [];
+    const base = context?.trim();
+    // 后端上下文包自带「【块标题】」；独立窗退回全书正文时没有块标题，补一层
+    if (base) parts.push(base.startsWith("【") ? base : `【当前作品上下文】\n${base}`);
     if (mounted.length) parts.push(...mounted.map((m) => `【${m.label}】\n${m.text}`));
-    else if (context?.trim()) parts.push(`【当前作品上下文】\n${context}`);
     return parts.join("\n\n");
   }
 
@@ -310,6 +322,7 @@ export default function AiPanel({
 
       {!available && <div className="mibi-note">{aiTip || "请到 顶栏「设置」→「AI 接入」添加模型并填写 API Key"}</div>}
       {tip && <div className="mibi-note">{tip}</div>}
+      {contextSummary && <div className="mibi-hint">{contextSummary}</div>}
 
       <div className="mibi-body" ref={listRef}>
         {messages.length === 0 && (

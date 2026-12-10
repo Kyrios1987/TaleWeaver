@@ -23,6 +23,30 @@ async function request(method: Method, path: string, body?: unknown): Promise<an
   });
 }
 
+export interface AiContextBlock {
+  id: string;
+  title: string;
+  chars: number;
+}
+
+export interface AiContextStats {
+  budget: number;
+  used: number;
+  utilization: number;
+  charactersTotal: number;
+  charactersHit: number;
+  settingsTotal: number;
+  settingsHit: number;
+  droppedBlocks: string[];
+}
+
+/** 写前上下文包：正文 / 上一章结尾 / 章纲 / 总纲 / 命中角色 / 命中设定 都由后端组装 */
+export interface AiContextResult {
+  text: string;
+  stats: AiContextStats;
+  blocks: AiContextBlock[];
+}
+
 export const api = {
   // 作品库
   listProjects: (): Promise<ProjectSummary[]> => request("GET", "/projects"),
@@ -32,6 +56,13 @@ export const api = {
     meta?: Record<string, unknown>,
   ): Promise<ProjectSummary> => request("POST", "/projects", { type, title, ...(meta ?? {}) }),
   projectDetails: (id: string): Promise<ProjectDetails> => request("GET", `/projects/${id}`),
+  /**
+   * 写前上下文包（1.8.3）：把「本章正文 + 上一章结尾 + 本章章纲 + 总纲 + 命中角色 + 命中设定」
+   * 交给后端组装——命中是按本章正文判定的，角色只给读到的人，设定连带祖先链。
+   * `text` 传编辑器里还没落盘的最新稿（省略则用库里的稿）。
+   */
+  aiContext: (id: string, doc: string, text?: string): Promise<AiContextResult> =>
+    request("POST", `/projects/${id}/documents/${doc}/ai-context`, text === undefined ? {} : { text }),
   // 只改传进去的键：title / author / status / coverColor / icon / iconColor / coverImage
   updateProjectInfo: (id: string, patch: Record<string, unknown>): Promise<ProjectDetails> =>
     request("PATCH", `/projects/${id}`, patch),

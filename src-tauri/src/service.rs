@@ -239,6 +239,22 @@ impl Service {
             }
             ("GET", [id, "assets", name]) => Ok(json!({ "dataUrl": store::read_asset(projects, id, name)? })),
             ("GET", [id, "markers"]) => Project::open(projects, id)?.markers(),
+            // 写前上下文包（1.8.3）：章节正文 / 上一章结尾 / 章纲 / 总纲 / 命中角色 / 命中设定，
+            // 由 Rust 组装；前端只把「编辑器里还没落盘的最新稿」放进 body.text
+            ("POST", [id, "documents", doc, "ai-context"]) => {
+                let project = Project::open(projects, id)?;
+                let live = body["text"].as_str();
+                let packet = crate::ai_context::for_document(
+                    &project, doc, live, &crate::ai_context::Options::default(),
+                )?;
+                Ok(json!({
+                    "text": packet.render(),
+                    "stats": packet.stats,
+                    "blocks": packet.blocks.iter()
+                        .map(|block| json!({ "id": block.id, "title": block.title, "chars": block.chars() }))
+                        .collect::<Vec<_>>(),
+                }))
+            }
             ("POST", [id, "preview"]) => {
                 let project = Project::open(projects, id)?;
                 let granularity = body["granularity"].as_str().unwrap_or("chapter");
@@ -612,6 +628,98 @@ mod tests {
             "空标题的错误文案不该提到写入，实得：{}",
             error.message
         );
+    }
+
+    /// 写前上下文包路由（1.8.3）：这条链路上「命中判定 / 上一章结尾 / 章纲 / 祖先链」
+    /// 全在 Rust 侧完成，前端只递最新稿。用真作品跑一遍路由，才算验过接线。
+    #[test]
+    fn ai_context_route_assembles_hits_from_the_project() {
+        fn chapter(document_id: &str, paragraphs: &[&str]) -> Value {
+            let nodes: Vec<Value> = paragraphs
+                .iter()
+                .enumerate()
+                .map(|(index, text)| {
+                    json!({ "id": format!("p{index}"), "type": "paragraph", "content": [{ "text": text }] })
+                })
+                .collect();
+            json!({ "schema_version": 1, "document_id": document_id, "nodes": nodes })
+        }
+
+        let scratch = Scratch::new();
+        let service = service(&scratch);
+        let id = seed_project(&service);
+        let add = |title: &str| {
+            service
+                .request("POST", &format!("/projects/{id}/documents"), &json!({ "title": title }))
+                .expect("加章节失败")["id"]
+                .as_str()
+                .expect("章节没有 id")
+                .to_owned()
+        };
+        let first = add("第一章");
+        let second = add("第二章");
+
+        let mut project = Project::open(&scratch.library(), &id).expect("打开作品");
+        let generation = project.working(&first).expect("章一").generation;
+        project
+            .save(
+                &first,
+                generation,
+                &store::new_id(),
+                &chapter(&first, &[
+                    "雾从三点钟压过来。",
+                    "他吹熄了灯。",
+                    "脚步声往灯塔去了。",
+                    "门缝里挤进雾。",
+                    "他数着呼吸。",
+                    "第十一下，脚步挪开了。",
+                ]),
+            )
+            .expect("写章一正文");
+        let mut chapters = serde_json::Map::new();
+        chapters.insert(second.clone(), json!("<p>塔基遇见白鹭</p>"));
+        project
+            .update_planning(&json!({
+                "generation": project.planning().expect("资料")["generation"],
+                "content": {
+                    "characters": [
+                        { "id": "c1", "name": "沈砚", "bio": "", "aliases": [{ "text": "沈先生", "type": "alias" }],
+                          "fields": { "背景": "旧船坞守夜人", "性格": "寡言" } },
+                        { "id": "c2", "name": "顾雪", "bio": "无关的人", "aliases": [], "fields": {} }
+                    ],
+                    "settings": [
+                        { "id": "s1", "name": "雾港", "content": "港区", "children": [
+                            { "id": "s1a", "name": "灯塔区", "content": "雾最浓", "children": [
+                                { "id": "s1a1", "name": "塔基水道", "content": "废弃水道，铁门一把旧锁", "children": [] }
+                            ] }
+                        ] }
+                    ],
+                    "outline": {
+                        "total": "<p>守夜人找灯</p>",
+                        "chapters": Value::Object(chapters)
+                    }
+                }
+            }))
+            .expect("写资料");
+
+        // 章二正文里只出现「沈砚」和「塔基水道」，「顾雪」全程不露面
+        let body = json!({ "text": "沈砚摸到塔基水道口，那道旧锁还挂着。" });
+        let packet = service
+            .request("POST", &format!("/projects/{id}/documents/{second}/ai-context"), &body)
+            .expect("上下文包路由失败");
+        let text = packet["text"].as_str().expect("没有 text");
+
+        assert!(text.contains("背景：旧船坞守夜人"), "角色表格字段要进上下文：{text}");
+        assert!(text.contains("塔基水道"), "命中的设定要带上：{text}");
+        assert!(text.contains("雾港 › 灯塔区"), "设定要带祖先链路径：{text}");
+        assert!(!text.contains("顾雪"), "本章没出场的角色不该进上下文：{text}");
+        assert!(text.contains("他数着呼吸"), "上一章结尾要带上：{text}");
+        assert!(text.contains("塔基遇见白鹭"), "本章章纲要带上：{text}");
+        assert!(text.contains("守夜人找灯"), "总纲要带上：{text}");
+        assert!(!text.contains("雾从三点钟"), "上一章只取结尾几段，不许整章带入：{text}");
+        assert!(!text.contains("他吹熄了灯"), "上一章开头几段不该进来：{text}");
+        assert_eq!(packet["stats"]["charactersHit"], 1);
+        assert!(packet["stats"]["settingsHit"].as_u64().unwrap() >= 1);
     }
 
     /// 「导出后在资源管理器里定位」这句只差一个参数，但错法很隐蔽：

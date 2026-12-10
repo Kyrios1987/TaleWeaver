@@ -75,20 +75,30 @@ export default function PanelWindow({ projectId, tool }: Props) {
     void reload().catch((e) => setError(errText(e)));
   }, [reload]);
 
-  // AI 上下文：全书正文（截断）。独立窗没有「当前章」概念，提取类按全书给。
+  // AI 上下文（1.8.3）：写作窗有「当前章」时取后端组装的上下文包（章纲 / 上一章结尾 /
+  // 命中角色 / 命中设定）；独立窗没有当前章概念时退回全书正文（截断）。
   useEffect(() => {
     if (!details) return;
     let cancelled = false;
-    void joinedText(
-      projectId,
-      details.documents.map((d) => d.id),
-    ).then((text) => {
-      if (!cancelled) setContext(text);
-    });
+    if (curDoc) {
+      void api
+        .aiContext(projectId, curDoc)
+        .then((r) => {
+          if (!cancelled) setContext(r.text);
+        })
+        .catch(() => {});
+    } else {
+      void joinedText(
+        projectId,
+        details.documents.map((d) => d.id),
+      ).then((text) => {
+        if (!cancelled) setContext(text);
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, [details, projectId]);
+  }, [details, projectId, curDoc]);
 
   // 其它窗口改了数据 → 实时刷新（自己发的事件已被 onDataChanged 过滤）
   useEffect(() => {
