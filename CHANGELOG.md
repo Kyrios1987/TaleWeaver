@@ -4,6 +4,17 @@
 
 ## 未发布
 
+### 修复：建作品失败会留下看不见的半成品目录
+
+`create_with` 是两段式：先写到 `.{id}.creating`（里面有 database/、project.db、project.json），
+最后 `fs::rename` 到 `{id}`。任何一步失败（目标名被占、磁盘满、目录权限）都直接 `?` 返回，
+**staging 目录留在作品库根下**——点开头、书架看不见、用户也删不到，还各带回一份 project.db。
+
+- 失败路径统一 `fs::remove_dir_all(&staging)`（删不掉也不盖住原始错误）；
+- 为了能测，把实现拆成 `create_named(projects, id, …)`，公开的 `create_with` 只负责生成 id；
+- 测试 `failed_creation_leaves_no_hidden_staging_directory` 用「非空目录占住目标名」制造真实失败，
+  先红后绿（去掉清理即留下 `.{id}.creating`）。
+
 ### 修复：「导出后定位文件」对带空格的路径失效（且不报错）
 
 `reveal_in_folder` 用 `Command::new("explorer").arg(format!("/select,\"{}\"", path))`：

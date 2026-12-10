@@ -647,10 +647,18 @@ pub fn create(projects: &Path, kind: ProjectType, title: String) -> Result<Proje
 /// 新建作品，并写入书架元数据（作者 / 状态 / 封面底色 / 图标 / 图标色）。
 /// 封面图片不在这里处理：作品目录建好后才能把图片复制进 assets/，由前端随后 PATCH。
 pub fn create_with(projects: &Path, kind: ProjectType, title: String, meta: &Value) -> Result<ProjectSummary> {
-    let id = new_id();
+    create_named(projects, &new_id(), kind, title, meta)
+}
+
+/// 建作品的实际实现（id 由调用方给，测试才能钉住「失败后不留半成品」）。
+///
+/// 半成品目录的风险不在它自己：`.{id}.creating` 是点开头，`list()` 看不见，
+/// 用户也删不到（不在书架里）——建作品失败几次就在作品库根下攒几个看不见的残骸，
+/// 每个都带着一个 200 KB 的 project.db。所以**任何一步失败都要把它删掉**。
+fn create_named(projects: &Path, id: &str, kind: ProjectType, title: String, meta: &Value) -> Result<ProjectSummary> {
     let staging = projects.join(format!(".{id}.creating"));
     let mut manifest = Manifest {
-        project_id: id.clone(), project_type: kind, format_version: 1, title, author: None,
+        project_id: id.to_owned(), project_type: kind, format_version: 1, title, author: None,
         status: None, cover_color: None, icon: None, icon_color: None, cover_image: None,
     };
     apply_meta(&mut manifest, meta)?;
@@ -676,11 +684,15 @@ pub fn create_with(projects: &Path, kind: ProjectType, title: String, meta: &Val
         file.write_all(&serde_json::to_vec(&manifest)?)?;
         file.sync_all()?;
         drop(file);
-        fs::rename(&staging, projects.join(&id))?;
+        fs::rename(&staging, projects.join(id))?;
         Ok(())
     };
-    initialize()?;
-    Ok(summarize(id, manifest, (0, 0)))
+    if let Err(error) = initialize() {
+        // 删不掉也不能盖掉真正的错误：用户要看到的是「建不出来」的原因
+        let _ = fs::remove_dir_all(&staging);
+        return Err(error);
+    }
+    Ok(summarize(id.to_owned(), manifest, (0, 0)))
 }
 
 /// 把界面传来的作品元数据写进 manifest（只认出现过的键；null / 空串 = 清空）。
@@ -3856,6 +3868,31 @@ mod tests {
             "singleton 必须恰为 1");
         // 唯一正确的写法（此时用户那行数据其实已经丢了 —— 这才是重点）
         db.execute("INSERT INTO planning_state (singleton, generation, content) VALUES (1, 0, '{}')", []).unwrap();
+    }
+
+    /// 建作品是「先写到 .{id}.creating，最后 rename 到位」的两段式：中途失败必须自己收拾干净。
+    ///
+    /// 这里的失败是真实可复现的一种：目标目录名刚好被占（同一 id 已存在 / 恰好撞上同步盘的
+    /// 占位文件），`fs::rename` 会失败。此时若不清 staging，作品库根下就留下一个点开头、
+    /// 书架看不见、用户也删不到的目录，里面还躺着一份完整的 project.db。
+    #[test]
+    fn failed_creation_leaves_no_hidden_staging_directory() {
+        let scratch = Scratch::new();
+        let id = "00000000-0000-4000-8000-000000000000";
+        // 用**非空目录**占住目标名：rename 到「非空目录」上，Windows 与 Unix 都必失败
+        // （换成空目录也不行：Windows 的 MoveFileEx 会把文件替换掉，实测能 rename 成功）
+        fs::create_dir(scratch.0.join(id)).unwrap();
+        fs::write(scratch.0.join(id).join("occupied"), b"occupied").unwrap();
+        let error = match create_named(&scratch.0, id, ProjectType::Novel, "第一卷".into(), &Value::Null) {
+            Ok(_) => panic!("目标名被占用时不该成功"),
+            Err(error) => error,
+        };
+        assert!(matches!(error, Error::Io(_)), "实得：{error:?}");
+        let leftovers: Vec<String> = fs::read_dir(&scratch.0).unwrap().flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with('.') && name.ends_with(".creating"))
+            .collect();
+        assert!(leftovers.is_empty(), "失败后留下了半成品目录：{leftovers:?}");
     }
 
     /// N13：`collect_garbage` 写死的表名集合 == `PRAGMA foreign_key_list` 动态查出的集合。
