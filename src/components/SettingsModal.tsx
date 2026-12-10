@@ -1106,16 +1106,17 @@ export default function SettingsModal({
                     </p>
                     <div className="tw-field">
                       <span>写前上下文预算（字符数）</span>
-                      <div className="tw-row">
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <input
                           key={`budget-${aiCfg?.contextBudget ?? "none"}`}
-                          className="tw-input"
+                          className="tw-input tw-num"
+                          style={{ width: 110 }}
                           type="number"
                           min={2000}
                           max={120000}
                           step={1000}
                           defaultValue={aiCfg?.contextBudget ?? ""}
-                          placeholder={`留空 = 默认 ${aiCfg?.contextBudgetDefault ?? 8000}`}
+                          placeholder={String(aiCfg?.contextBudgetDefault ?? 8000)}
                           onBlur={(e) => void saveContextBudget(e.target.value)}
                         />
                         <button className="tw-btn" onClick={() => void saveContextBudget("")}>恢复默认</button>
