@@ -347,7 +347,7 @@ export const THEME_NAMES = {
   porcelain: '瓷白',
   'xuan-paper': '宣纸',
   celadon: '青瓷',
-  'warm-note': '暖笺',
+  'wisteria': '紫藤',
   'eye-care': '护眼',
   graphite: 'VS Code',
   'black-crystal': '终端',
@@ -355,7 +355,7 @@ export const THEME_NAMES = {
   'candle-night': '烛夜',
 };
 
-export const LIGHT_THEME_IDS = ['default', 'porcelain', 'xuan-paper', 'celadon', 'warm-note', 'eye-care'];
+export const LIGHT_THEME_IDS = ['default', 'porcelain', 'xuan-paper', 'celadon', 'wisteria', 'eye-care'];
 export const DARK_THEME_IDS = ['graphite', 'black-crystal', 'deep-night', 'candle-night'];
 export const ALL_THEME_IDS = [...LIGHT_THEME_IDS, ...DARK_THEME_IDS];
 

@@ -49,9 +49,9 @@ const EXPECT = {
     '--bg-editor': '#f4f9f4', '--bg-card': '#fbfdfb', '--text-primary': '#1b2a1c',
     '--accent': '#2f6b57', '--grid-default': '#c8d9cd',
   },
-  'warm-note': {
-    '--bg-editor': '#fffaea', '--bg-card': '#fffdf4', '--text-primary': '#2c2417',
-    '--accent': '#1f4b78', '--grid-default': '#e7d5ac',
+  'wisteria': {
+    '--bg-editor': '#f6f1fd', '--bg-card': '#fbf8ff', '--text-primary': '#1f1c2b',
+    '--accent': '#6b5aa8', '--grid-default': '#dccff0',
   },
   graphite: {
     '--bg-editor': '#1e1e1e', '--bg-card': '#2d2d30', '--text-primary': '#d4d4d4',
@@ -219,6 +219,9 @@ try {
   await migrate({ themeId: 'not-a-theme', mode: 'dark' }, 'deep-night', '非法 themeId + 旧 dark');
   await migrate({ themeId: 'not-a-theme', mode: 'light' }, 'default', '非法 themeId + 旧 light');
   await migrate({ themeId: 123 }, 'default', 'themeId 类型错误');
+  // 1.8.1 下线的两套旧 id：必须迁到接替者，而不是被当成非法值甩回默认
+  await migrate({ themeId: 'frost-dawn', mode: 'dark' }, 'eye-care', '旧 id frost-dawn');
+  await migrate({ themeId: 'warm-note', mode: 'light' }, 'wisteria', '旧 id warm-note');
   // 迁移不得吃掉其它外观设置（用带高亮方案 C 的数据单独验一遍）
   await migrate({ mode: 'dark', highlightTheme: 'C', gridLine: 'dashed', gridColor: '#aabbcc' }, 'deep-night', '带完整其它设置的旧深色数据');
   const kept = await main.evaluate(`JSON.parse(localStorage.getItem('tw.appearance') || '{}')`);
@@ -266,31 +269,32 @@ try {
   assert.equal(storedDeco, false, `paperDeco 应落盘为 false，实得 ${JSON.stringify(storedDeco)}`);
   console.log('通过 8b：关掉「纸张装饰」后纸面回到纯色，且已落盘');
 
-  // 再打开，切暖笺看正文栏横线（这一层要和正文行对齐，所以挂在正文栏上）
+  // 再打开，切紫藤确认为纯净纸面（1.8.1 起它接替暖笺，但不再挂横线）
   assert.equal(await clickDeco('显示'), 'ok', '设置里找不到「纸张装饰 / 显示」');
   await sleep(200);
   await closeSettings(main);
-  await pickTheme(main, 'warm-note');
+  await pickTheme(main, 'wisteria');
   await sleep(300);
-  const ruled = await main.evaluate(`(() => {
+  const plain = await main.evaluate(`(() => {
     const pm = [...document.querySelectorAll('.editor-content .ProseMirror')].find(e => e.getClientRects().length > 0);
     if (!pm) return null;
     const cs = getComputedStyle(pm);
-    return { image: cs.backgroundImage, fontSize: cs.fontSize, lineHeight: cs.lineHeight };
+    const wrap = pm.closest('.editor-content');
+    return {
+      image: cs.backgroundImage,
+      wrapImage: wrap ? getComputedStyle(wrap).backgroundImage : '',
+      line: cs.lineHeight,
+    };
   })()`);
-  assert.ok(ruled, '暖笺：找不到可见的正文栏');
-  assert.ok(/repeating-linear-gradient/.test(ruled.image), `暖笺正文栏应织横线，实得 ${ruled.image}`);
-  assert.ok(/rgba\(31, 75, 120/.test(ruled.image), `暖笺横线应取主题色（rgba(31, 75, 120 …)）：${ruled.image}`);
-  // 横线间距必须由字号 × 行高派生（改排版参数就跟上），不能是写死的像素
-  const fs = parseFloat(ruled.fontSize);
-  const lh = parseFloat(ruled.lineHeight);
-  const pitch = lh || fs * 1.9;
-  const derived = new RegExp(`${Math.round(fs)}px|${pitch.toFixed(2)}|${Math.round(pitch)}`).test(ruled.image);
+  assert.ok(plain, '紫藤：找不到可见的正文栏');
+  // 正文栏上可能还挂着用户自己开的「网格线」（那是用户设置，不是纸面装饰），
+  // 所以只断言：容器无底图、且没有 theme 注入的纹理渐变。
+  assert.equal(plain.wrapImage, 'none', `紫藤的编辑区容器不该有纸面底图，实得 ${plain.wrapImage}`);
   assert.ok(
-    derived,
-    `暖笺横线间距应随字号(${ruled.fontSize})行高(${ruled.lineHeight})变化，实得 ${ruled.image}`,
+    !/repeating-linear-gradient/.test(plain.image),
+    `紫藤不该有主题纹理，实得正文栏 ${plain.image}`,
   );
-  console.log(`通过 8c：暖笺横线在正文栏内，间距派生自 ${ruled.fontSize} × ${ruled.lineHeight}`);
+  console.log(`通过 8c：紫藤为纯净纸面（容器无底图、正文栏无纹理，行高 ${plain.line}）`);
 
   // —— 8. 收尾回默认 + 无异常 ——
   await until(() => main.evaluate(`[...document.querySelectorAll('.writer')].some(w => w.getClientRects().length > 0) || !!document.querySelector('.bookshelf')`), '重载后页面未就绪');

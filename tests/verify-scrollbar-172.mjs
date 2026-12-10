@@ -159,7 +159,7 @@ try {
   }
 
   // ── 4. 十套主题逐个切换，确认滚动条色自动跟随且两两不同
-  const themes = ['default', 'porcelain', 'xuan-paper', 'celadon', 'frost-dawn', 'warm-note', 'graphite', 'black-crystal', 'deep-night', 'candle-night'];
+  const themes = ['default', 'porcelain', 'xuan-paper', 'celadon', 'eye-care', 'wisteria', 'graphite', 'black-crystal', 'deep-night', 'candle-night'];
   const seen = [];
   for (const t of themes) {
     const r = await conn.evaluate(`(() => {

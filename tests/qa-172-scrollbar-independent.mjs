@@ -313,7 +313,7 @@ try {
   // ══════════ E. 十套主题逐个切，验真实容器的 thumb 跟随 ══════════
   out.push('');
   out.push('【E. 十套主题 × 真实滚动容器（非探针 div）】');
-  const themes = ['default', 'porcelain', 'xuan-paper', 'celadon', 'frost-dawn', 'warm-note', 'graphite', 'black-crystal', 'deep-night', 'candle-night'];
+  const themes = ['default', 'porcelain', 'xuan-paper', 'celadon', 'eye-care', 'wisteria', 'graphite', 'black-crystal', 'deep-night', 'candle-night'];
   const rows = [];
   for (const t of themes) {
     // 每次切主题都把指针移到角落，避免读到 hover 态（这是第一版判错的第二个原因）

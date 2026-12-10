@@ -12,13 +12,14 @@
 export type ThemeMode = "light" | "dark";
 
 /** 1.7.0 #14：十套背景主题（默认浅 + 素材 9 套；原深色删除，旧数据迁溟夜）
- *  1.8.1：极夜（frost-dawn）下线 → 护眼（eye-care，浅色）；旧 id 由 LEGACY_THEME_IDS 迁过来。 */
+ *  1.8.1：极夜（frost-dawn）下线 → 护眼（eye-care，浅色）；旧 id 由 LEGACY_THEME_IDS 迁过来。
+ *  1.8.1：暖笺（warm-note）换成紫藤（wisteria），同样由 LEGACY_THEME_IDS 迁移。 */
 export type ThemeId =
   | "default"
   | "porcelain"
   | "xuan-paper"
   | "celadon"
-  | "warm-note"
+  | "wisteria"
   | "eye-care"
   | "graphite"
   | "black-crystal"
@@ -44,7 +45,7 @@ export interface ThemeSwatch {
  *
  * 只作用于编辑区，可整体开关（外观页「纸张装饰」），默认开：
  * - fiber  ：纸纹肌理（宣纸帘纹 / 纤维竖向排列）
- * - ruled  ：横线纸（线与正文行对齐，行高字号改了自动跟随）
+ * - ruled  ：横线纸（线与正文行对齐，行高字号改了自动跟随；1.8.1 起暂无主题使用，能力保留）
  * - crackle：冰裂纹（青瓷釉面的开片，无缝 SVG 瓦片）
  * - dots   ：网格点（IDE / 画布那种点阵）
  * - scan   ：扫描线（终端 CRT 观感）
@@ -94,9 +95,8 @@ export const THEMES: ThemeMeta[] = [
     deco: "crackle",
   },
   {
-    id: "warm-note", name: "暖笺", desc: "米黄横线 · 荧光笔", mode: "light",
-    swatch: { paper: "#fffaea", card: "#fffdf4", text: "#2c2417", accent: "#1f4b78" },
-    deco: "ruled",
+    id: "wisteria", name: "紫藤", desc: "冷紫纸 · 暮紫", mode: "light",
+    swatch: { paper: "#f6f1fd", card: "#fbf8ff", text: "#1f1c2b", accent: "#6b5aa8" },
   },
   {
     id: "eye-care", name: "护眼", desc: "淡豆沙绿 · 低对比", mode: "light",
@@ -265,7 +265,7 @@ export const GRID_DEFAULT_COLOR: Record<ThemeId, string> = {
   porcelain: "#ccd6e0",
   "xuan-paper": "#dbcfb2",
   celadon: "#c8d9cd",
-  "warm-note": "#e7d5ac",
+  wisteria: "#dccff0",
   "eye-care": "#c1d3ad",
   graphite: "#2c2c2c",
   "black-crystal": "#123322",
@@ -394,7 +394,7 @@ export interface Appearance {
   /** 网格线颜色；空串 = 用默认色 */
   gridColor: string;
   /**
-   * 纸面装饰层开关（1.8.0）：主题自带的底图（宣纸帘纹 / 暖笺横线 / 终端扫描线 / 烛夜暖光）是否显示。
+   * 纸面装饰层开关（1.8.0）：主题自带的底图（宣纸帘纹 / 青瓷冰裂 / 石墨格点 / 终端扫描线 / 烛夜暖光）是否显示。
    * 默认开 —— 这些图案是主题气质的一部分；关掉则所有主题的编辑区都回到纯净纸面。
    */
   paperDeco: boolean;
@@ -426,6 +426,7 @@ const DEFAULT_APPEARANCE: Appearance = {
  */
 const LEGACY_THEME_IDS: Record<string, ThemeId> = {
   "frost-dawn": "eye-care",
+  "warm-note": "wisteria",
 };
 
 function read(): Appearance {

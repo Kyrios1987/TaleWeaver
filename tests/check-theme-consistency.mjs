@@ -150,7 +150,6 @@ assert.ok(!/^\s*:root\[data-theme="dark"\]/m.test(css), 'styles.css 仍残留 [d
 const EXPECT_DECO = {
   'xuan-paper': { kind: 'fiber', layer: 'paper' },
   'celadon': { kind: 'crackle', layer: 'paper' },
-  'warm-note': { kind: 'ruled', layer: 'column' },
   'graphite': { kind: 'dots', layer: 'paper' },
   'black-crystal': { kind: 'scan', layer: 'paper' },
   'candle-night': { kind: 'glow', layer: 'paper' },
@@ -179,6 +178,6 @@ if (problems.length) {
 } else {
   console.log(
     `主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 6 / 深 4；旧 dark 块已删除；` +
-      `纸面装饰 6 套（宣纸帘纹 / 青瓷冰裂 / 暖笺横线 / 石墨网格点 / 终端扫描线 / 烛夜暖光）声明与 CSS 图层一致，其余 4 套纯净`,
+      `纸面装饰 5 套（宣纸帘纹 / 青瓷冰裂 / 石墨网格点 / 终端扫描线 / 烛夜暖光）声明与 CSS 图层一致，其余 5 套纯净`,
   );
 }

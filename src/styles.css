@@ -325,55 +325,49 @@
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%23333d28' fill-opacity='.15'/%3E%3C/svg%3E");
 }
 
-/* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
-:root[data-theme="warm-note"] {
-  /* 横线纸：线距 = 一行正文的高度（跟着字号 / 行高走，不是固定像素），
-     画在正文栏内、起点对齐正文上内边距 24px，正好压在每行下方。 */
-  --deco-column-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 calc(var(--body-size) * var(--body-line-height) - 1px),
-    rgba(31, 75, 120, 0.11) calc(var(--body-size) * var(--body-line-height) - 1px)
-      calc(var(--body-size) * var(--body-line-height))
-  );
-  --bg-base: #f2e6cf;
-  --bg-panel: #fbf3dd;
-  --bg-editor: #fffaea;
-  --bg-card: #fffdf4;
-  --bg-hover: #f6eac9;
-  --bg-active: #f6e6a0;
-  --text-primary: #2c2417;
-  --text-secondary: #5c4f39;
-  --text-muted: #948367;
-  --text-inverse: #fff7e9;
-  --border: #e9dcbb;
-  --border-strong: #c7b68d;
-  --accent: #1f4b78;
-  --accent-hover: #163a60;
-  --accent-text: #1a4269;
-  --accent-border: #a7bad2;
-  --success: #307048;
-  --danger: #9f2b2b;
-  --warning: #ad6420;
-  --info: #2a7f9e;
-  --danger-soft: #fbece7;
-  --danger-border: #ebb1a2;
-  --warning-soft: #fff3dd;
-  --warning-border: #eabb79;
-  --warning-text: #864a16;
+/* 紫藤 · 冷紫纸 · light（1.8.1：替换原「暖笺 · 米黄横线」；
+   原先那套横线纸的 --deco-column-image 一起撤掉，本主题为纯纸面） */
+:root[data-theme="wisteria"] {
+  --bg-base: #e6ddf4;
+  --bg-panel: #efe8fa;
+  --bg-editor: #f6f1fd;
+  --bg-card: #fbf8ff;
+  --bg-hover: #ece4f9;
+  --bg-active: #e2d6f3;
+  --text-primary: #1f1c2b;
+  --text-secondary: #524b63;
+  --text-muted: #8b839c;
+  --text-inverse: #faf7fd;
+  --border: #ddd3ee;
+  --border-strong: #beb1d6;
+  --accent: #6b5aa8;
+  --accent-hover: #574786;
+  --accent-text: #5f4f9c;
+  --accent-border: #bcadd8;
+  --success: #3f7d55;
+  --danger: #a3384a;
+  --warning: #9a6a1f;
+  --info: #3a6f9e;
+  --danger-soft: #fbecef;
+  --danger-border: #ebb3c0;
+  --warning-soft: #fdf3e0;
+  --warning-border: #e8c07a;
+  --warning-text: #7d5416;
   --success-soft: #edf5ef;
-  --success-border: #9ecdad;
-  --success-text: #1c5432;
-  --setting-soft: #f2e7d8;
-  --setting-border: #cdb598;
-  --setting: #8c5b35;
-  --grid-default: #e7d5ac;
+  --success-border: #a3cdb2;
+  --success-text: #2b5c40;
+  --setting-soft: #f0eafa;
+  --setting-border: #c9bbe2;
+  --setting: #6a5391;
+  --grid-default: #dccff0;
   /* 缺失槽手调 */
   --on-accent: #ffffff;
-  --on-warning: #fff7e9;
+  --on-warning: #fdf3e0;
   --accent-soft: var(--bg-active);
-  --bg-soft: rgba(62, 40, 22, 0.05);
-  --danger-text: #962626;
-  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%232c2417' fill-opacity='.16'/%3E%3C/svg%3E");
+  --bg-soft: rgba(48, 38, 72, 0.05);
+  --danger-text: #962f42;
+  --body-color-default: #241f33;
+  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%231f1c2b' fill-opacity='.15'/%3E%3C/svg%3E");
 }
 
 /* VS Code · Dark+ 官方配色 · dark */
