@@ -34,14 +34,38 @@ const HISTORY_KEY = "tw.ai.chatHistory";
 const MAX_CHATS = 30;
 const MAX_AGE_DAYS = 30;
 
+/**
+ * 1.8.4：四个预置动作。
+ *
+ * 点一下把**提示词模版**塞进输入框，而不是直接发出去——预设的价值是省掉
+ * 「这句话该怎么问」的功夫，写多长、写哪段仍然是作者的决定。
+ */
+const PRESETS = [
+  {
+    label: "续写",
+    text: "接着本章最后一段往下写 300 字左右。保持我的叙述视角和句法习惯，只往前推进情节，不要总结或复述前文。",
+  },
+  {
+    label: "润色",
+    text: "把下面这段润色一遍：保留原意和人物口吻，只调整语句节奏与用词，不添加新情节、不改设定。\n\n",
+  },
+  {
+    label: "查设定",
+    text: "只根据上面的人物与设定资料回答，资料里没有的就说「资料里没有」，不要编：",
+  },
+  {
+    label: "续大纲",
+    text: "顺着现有总纲与章纲的走向，给出接下来三章的分章纲：每章一句核心事件 + 两个爽点，与既有的人物设定保持一致。",
+  },
+];
+
 const FULL_QUESTIONS = [
   "简述主角的成长经历",
   "列举下书中主要反派角色",
   "总结全书核心剧情与主要设定",
   "分析本书中哪些悬念还没有解决",
 ];
-const CHAPTER_QUESTIONS = [
-  "详情总结本章爽点",
+const CHAPTER_QUESTIONS = [  "详情总结本章爽点",
   "评价本章节中的情节和人物",
   "为本章起一个标题，要切合章节内容",
   "检查本章错别字、语病、语句不通顺的地方",
@@ -387,6 +411,12 @@ export default function AiPanel({
               <button className={scope === "full" ? "active" : ""} onClick={() => setScope("full")}>全书</button>
               <button className={scope === "chapter" ? "active" : ""} onClick={() => setScope("chapter")}>本章</button>
               <button className={scope === "internet" ? "active" : ""} onClick={() => setScope("internet")}>互联网</button>
+            </div>
+            {/* 1.8.4 预置动作：填模版不直接发送，作者仍然决定写多长、写哪段 */}
+            <div className="mibi-scope">
+              {PRESETS.map((p) => (
+                <button key={p.label} title={p.text.slice(0, 60)} onClick={() => setInput(p.text)}>{p.label}</button>
+              ))}
             </div>
             {scope !== "internet" && questions.map((q) => (
               <button key={q} className="mibi-question" onClick={() => void send(q)}>{q}</button>

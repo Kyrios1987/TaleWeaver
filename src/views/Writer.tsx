@@ -1522,7 +1522,7 @@ export default function Writer({
       if (Object.keys(patch).length === 0) return;
       try {
         // 只写自己负责且真变过的键（角色 / 设定 / 大纲 / 灵感），脑图归脑图窗管
-        const result = await saveOwnedPlanning(projectId, patch);
+        const result = await saveOwnedPlanning(projectId, patch, base);
         planningGenRef.current = result.generation;
         notifyChange("planning", projectId);
       } catch (e) {

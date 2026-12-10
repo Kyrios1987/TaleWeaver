@@ -69,3 +69,66 @@ export function diffOwnedKeys(base: Planning | null, next: Planning): Planning {
   }
   return out;
 }
+
+/** 带 `id` 的数组型资料（角色 / 设定 / 分类）；其余键仍然整份替换 */
+export const ID_LIST_KEYS = ["characters", "settings", "characterCategories", "settingCategories"] as const;
+
+interface WithId {
+  id?: unknown;
+}
+
+function idSet(list: unknown): Set<string> {
+  const out = new Set<string>();
+  if (!Array.isArray(list)) return out;
+  for (const item of list as WithId[]) {
+    if (typeof item?.id === "string") out.add(item.id);
+  }
+  return out;
+}
+
+/**
+ * 按 id 合并一个列表（1.8.4）。
+ *
+ * 为什么不能整份替换：`patch[key]` 是我这一侧的完整快照，`server` 是落盘时服务端的最新值。
+ * 另一台机器/另一个窗口刚新建的角色只存在于 `server` 里，整份替换会把它抹掉——
+ * 这正是 generation 乐观锁拦不住的那类「内容级」覆盖。
+ *
+ * 但也不能无脑并集：用户在我这一侧**删掉**的条目同样「只存在于 server」，
+ * 无脑并集会让删除操作永远失效。所以用 `base`（用户动手那一刻看到的底稿）区分两件事：
+ *   · id ∈ base，但不在 patch 里 → 是我删的，丢掉；
+ *   · id ∉ base，却出现在 server 里 → 是对方新增的，留下。
+ * 这就是「只并对方新增方向」。
+ */
+export function mergeById(base: unknown, patch: unknown, server: unknown): unknown {
+  if (!Array.isArray(patch) || !Array.isArray(server)) return patch;
+  const mine = new Map<string, unknown>();
+  for (const item of patch as WithId[]) {
+    if (typeof item?.id === "string") mine.set(item.id, item);
+  }
+  const baseIds = idSet(base);
+  const merged: unknown[] = [];
+  // 先按 my 的顺序放自己的（含改动），保证「我」的顺序优先
+  for (const item of patch) merged.push(item);
+  for (const item of server as WithId[]) {
+    const id = typeof item?.id === "string" ? item.id : null;
+    if (id === null) continue;
+    if (mine.has(id)) continue;      // 两边都有：我这一侧的版本胜出
+    if (baseIds.has(id)) continue;   // 我删掉的：不要复活
+    merged.push(item);               // 对方新增的：并进来
+  }
+  return merged;
+}
+
+/** 把补丁里带 id 的列表与「服务端最新」合并；没有底稿时退回整份替换 */
+export function mergeOwnedPatch(base: Planning | null, patch: Planning, server: Planning): Planning {
+  if (base === null) return patch;
+  const out: Planning = { ...patch };
+  for (const key of ID_LIST_KEYS) {
+    const mine = (patch as Record<string, unknown>)[key];
+    if (mine === undefined) continue;
+    const theirs = (server as Record<string, unknown>)[key];
+    if (!Array.isArray(mine) || !Array.isArray(theirs)) continue;
+    (out as Record<string, unknown>)[key] = mergeById((base as Record<string, unknown>)[key], mine, theirs);
+  }
+  return out;
+}

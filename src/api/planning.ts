@@ -6,14 +6,21 @@
 //
 // 做法：只提交自己负责的键，其余键以服务端最新内容为准；版本冲突时重读重试。
 import { api } from "./client";
-import { pickOwned } from "./planningKeys";
+import { mergeOwnedPatch, pickOwned } from "./planningKeys";
 import type { Planning } from "../types";
 
-async function saveMerged(projectId: string, patch: Planning): Promise<{ content: Planning; generation: number }> {
+async function saveMerged(
+  projectId: string,
+  patch: Planning,
+  base: Planning | null = null,
+): Promise<{ content: Planning; generation: number }> {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     const latest = await api.loadPlanning(projectId);
-    const content = { ...((latest?.content as Planning) ?? {}), ...patch };
+    const server = { ...((latest?.content as Planning) ?? {}) };
+    // 1.8.4：带 id 的列表按 id 并，而不是整份替换——否则另一台机器刚建的角色会被抹掉。
+    // 没有底稿（首次保存）时退回整份替换，行为与 1.8.3 一致。
+    const content = { ...server, ...mergeOwnedPatch(base, patch, server) };
     try {
       const result = await api.savePlanning(projectId, latest?.generation ?? 0, content);
       return { content, generation: result.generation };
@@ -33,8 +40,13 @@ async function saveMerged(projectId: string, patch: Planning): Promise<{ content
 export async function saveOwnedPlanning(
   projectId: string,
   next: Planning,
+  /**
+   * 用户动手那一刻的底稿（1.8.4）。给了才能区分「对方新增的条目」与「我删掉的条目」，
+   * 带 id 的列表才会按 id 合并而不是整份替换；不给则退回旧行为。
+   */
+  base: Planning | null = null,
 ): Promise<{ content: Planning; generation: number }> {
-  return saveMerged(projectId, pickOwned(next));
+  return saveMerged(projectId, pickOwned(next), base);
 }
 
 /** 脑图窗：只写脑图，不动其它资料 */
