@@ -95,6 +95,20 @@ fn supports_balance_query(base_url: &str) -> bool {
     base_url.to_ascii_lowercase().contains("deepseek")
 }
 
+/// 读响应体，并把「看不出原因」的解码错误翻译成人能照着做的提示。
+///
+/// reqwest 在两种情况下都会抛 `error decoding response body`：
+/// ① 上游按 chunked 推流后连接被中途掐断（长回答 + 代理/服务端超时，最常见）；
+/// ② 响应体被压缩或不是 UTF-8，而客户端没编解码能力。
+/// 直接把它甩给用户，界面上就只剩一句英文——所以这里补一句「怎么办」。
+fn read_body(resp: reqwest::blocking::Response) -> Result<String, String> {
+    resp.text().map_err(|e| {
+        format!(
+            "读取响应失败：{e}（多半是回答过长、连接被中途关闭；缩短送检范围或提高超时后重试）"
+        )
+    })
+}
+
 /// 流式对话往外推的一帧。`main.rs` 只负责把它转成 Tauri 事件。
 pub enum StreamEvent {
     Delta { id: String, text: String },
@@ -293,7 +307,7 @@ impl AiService {
         let url = format!("{}/models", base_url.trim_end_matches('/'));
         let resp = self.client.get(&url).bearer_auth(&api_key).send().map_err(|e| format!("请求失败：{e}"))?;
         let status = resp.status();
-        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        let text = read_body(resp)?;
         if !status.is_success() {
             return Err(format!("接口返回错误（{status}）：{}", truncate(&text, 300)));
         }
@@ -322,7 +336,7 @@ impl AiService {
         let url = format!("{}/user/balance", base_url.trim_end_matches('/'));
         let resp = self.client.get(&url).bearer_auth(&api_key).send().map_err(|e| format!("请求失败：{e}"))?;
         let status = resp.status();
-        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        let text = read_body(resp)?;
         if !status.is_success() {
             return Err(format!("接口返回错误（{status}）：{}", truncate(&text, 300)));
         }
@@ -381,7 +395,7 @@ impl AiService {
             .send()
             .map_err(|e| format!("请求失败：{e}"))?;
         let status = resp.status();
-        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        let text = read_body(resp)?;
         if !status.is_success() {
             return Err(format!("API 返回错误（{status}）：{}", truncate(&text, 300)));
         }
@@ -466,7 +480,7 @@ impl AiService {
             }
         })?;
         let status = resp.status();
-        let text = resp.text().map_err(|e| format!("读取响应失败：{e}"))?;
+        let text = read_body(resp)?;
         if !status.is_success() {
             return Err(format!("API 返回错误（{status}）：{}", truncate(&text, 300)));
         }

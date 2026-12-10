@@ -76,7 +76,7 @@ import { errText } from "../errors";
 import { widthKey } from "../components/panels/shared";
 import LibraryLocationModal from "../components/LibraryLocationModal";
 import ExtractPanel from "../components/ExtractPanel";
-import ConsistencyPanel, { CONSISTENCY_LIMIT, type ConsistencyScope } from "../components/ConsistencyPanel";
+import ConsistencyPanel, { type ConsistencyScope } from "../components/ConsistencyPanel";
 import { aiChatAuto } from "../api/client";
 import { formatEditor } from "../editorTools";
 import { openPanelWindow, openMindMapWindow, PANEL_TOOLS } from "../api/windows";
@@ -175,6 +175,9 @@ const RAIL_ITEMS: RailItem[] = [
 ];
 
 const BLUEPRINT_PANELS = ["outline", "characters", "settings"];
+// 一致性检查的读盘上限（字）。这不是「送检上限」——送检按段落切段逐段跑，没有截断；
+// 这里只是防止用户在书架上误选整本几十万字时把内存和请求量打爆。
+const CONSISTENCY_READ_CAP = 400_000;
 // 左树里「无归属」分类的折叠键（不是真实卷 id，只用于 localStorage 折叠记忆）
 const UNGROUPED_TREE_ID = "__ungrouped__";
 
@@ -2327,8 +2330,11 @@ export default function Writer({
 
   /**
    * 一致性检查按范围取正文（1.5.0 A10）。
-   * 当前章用内存里的最新稿（含未落盘的改动），本卷 / 全书从后端逐章读，
-   * 取满 CONSISTENCY_LIMIT 就停，避免整本读盘。
+   * 当前章用内存里的最新稿（含未落盘的改动），本卷 / 全书从后端逐章读。
+   *
+   * 1.9.0 起**不再截断**：以前读满 3000 字就停，导致「本卷 / 全书」的结论只覆盖开头一小段
+   * （用户 2026-12-11 实测反馈）。送检端已改成按段落切段、逐段请求，这里就按需读全量；
+   * 只留一个防病态的大上限，避免误选整本书时把内存打满。
    */
   const loadConsistencyContext = useCallback(
     async (scope: ConsistencyScope, groupId: string): Promise<string> => {
@@ -2338,7 +2344,7 @@ export default function Writer({
       const ids = (details?.documents ?? [])
         .filter((d) => scope === "whole" || d.group_id === groupId)
         .map((d) => d.id);
-      return joinedText(projectId, ids, CONSISTENCY_LIMIT);
+      return joinedText(projectId, ids, CONSISTENCY_READ_CAP);
     },
     [details, work, card, projectId],
   );
@@ -2544,7 +2550,7 @@ export default function Writer({
         <span className="tb-divider" />
         <button
           className="tb"
-          title={`一致性检查（人名、设定、时间线、前后矛盾）：可选当前章 / 本卷 / 全书，只送检所选范围前 ${CONSISTENCY_LIMIT} 字`}
+          title="一致性检查（人名、设定、时间线、前后矛盾）：可选当前章 / 本卷 / 全书，正文按段落切段逐段送检（不截断）"
           onClick={() => setShowConsistency(true)}
         >
           <ShieldCheck size={16} />
