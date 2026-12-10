@@ -9,8 +9,7 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前代码在 1.8.4**（`package.json` / `tauri.conf.json` / `Cargo.toml` 三处已改，安装包尚未打——1.8.4 只有 exe 冒烟，见 §7 P0）。
-已发布的最后一个版本是 **1.8.3**（`release/TaleWeaver-Setup-1.8.3.exe` + `release/portable-1.8.3/` + `release/TaleWeaver-Portable-1.8.3.zip` + `release/RELEASE-NOTES-1.8.3.md`）。
+**当前已发布到 1.8.4**（`release/TaleWeaver-Setup-1.8.4.exe` + `release/portable-1.8.4/` + `release/TaleWeaver-Portable-1.8.4.zip` + `release/RELEASE-NOTES-1.8.4.md`）；1.8.3 的产物已挪进 `..\taleweaver-release-archive\`。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
 1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
 1.8.4 把 AI 助手推到「能用得像样」：对话改流式（SSE 增量 + 停止）、会话按书落 SQLite（不再是 localStorage）、四个预设问题、资料合并的 id 护栏、上下文预算可在设置里调；顺带修了 `details()` 排序不带卷序导致章节目录乱序、AI 认错「上一章」的真 bug。外观与依赖仍未动。
@@ -223,7 +222,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **v1.8.1** 的三件事已完成：三处版本号 → CHANGELOG「未发布」段收敛成终稿 → Setup / portable / zip 三产物 + release note。
 - **v1.8.2** 的三件事已完成：版本号 → 新增 `## 1.8.2` 段 → 三产物 + release note（剔除了标「维护者信息」的段落）。
 - **v1.8.3** 的三件事已完成：三处版本号 → `## 1.8.3` 段 → 三产物 + `RELEASE-NOTES-1.8.3.md`（剔除了标「维护者信息」那段）；1.8.2 的产物已挪进 `..\taleweaver-release-archive\`，`release/` 下只留最新一版。
-- **1.8.4 的安装包还没打**：三处版本号已是 1.8.4，`cargo build --release` 出来的 exe 冒烟通过（页脚 `TaleWeaver · 故事编织者 v1.8.4`），但 `release/` 下仍是 1.8.3 的三件套。打之前先跑 `node node_modules/@tauri-apps/cli/tauri.js build`（§2.3），打完记得把 1.8.3 的产物挪进 `..\taleweaver-release-archive\`。
+- **v1.8.4** 的产物已打齐：Setup / portable / zip + `RELEASE-NOTES-1.8.4.md`，1.8.3 的产物在 `..\taleweaver-release-archive\`。exe 冒烟过（页脚 `v1.8.4`，设置 → AI 接入 有预算输入框）。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
