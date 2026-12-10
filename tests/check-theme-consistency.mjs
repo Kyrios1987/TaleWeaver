@@ -99,12 +99,12 @@ for (const id of ids) {
   if (!meta[id]) problems.push(`${id}：缺 name/desc/mode 元信息`);
 }
 
-// 浅深分布：6 浅 4 深（default + 5 套浅；graphite/black-crystal/deep-night/candle-night 深）
+// 浅深分布：5 浅 5 深（default + 4 套浅；graphite/black-crystal/deep-night/candle-night/frost-dawn 深）
 const lights = ids.filter((id) => meta[id]?.mode === 'light');
 const darks = ids.filter((id) => meta[id]?.mode === 'dark');
-assert.equal(lights.length, 6, `浅色应 6 套，实得 ${lights.join(',')}`);
-assert.equal(darks.length, 4, `深色应 4 套，实得 ${darks.join(',')}`);
-assert.deepEqual(darks, ['graphite', 'black-crystal', 'deep-night', 'candle-night'], '深色四套 id 不符');
+assert.equal(lights.length, 5, `浅色应 5 套，实得 ${lights.join(',')}`);
+assert.equal(darks.length, 5, `深色应 5 套，实得 ${darks.join(',')}`);
+assert.deepEqual(darks, ['graphite', 'black-crystal', 'deep-night', 'candle-night', 'frost-dawn'], '深色五套 id 不符');
 // 原深色块必须已删除（旧数据由 theme.ts 迁 deep-night）
 assert.ok(!/^\s*:root\[data-theme="dark"\]/m.test(css), 'styles.css 仍残留 [data-theme="dark"] 块');
 
@@ -112,5 +112,5 @@ if (problems.length) {
   console.error('主题色值漂移：\n  ' + problems.join('\n  '));
   process.exitCode = 1;
 } else {
-  console.log(`主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 6 / 深 4；旧 dark 块已删除`);
+  console.log(`主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 5 / 深 5；旧 dark 块已删除`);
 }

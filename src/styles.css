@@ -135,22 +135,22 @@
 
 /* 瓷白 · 冷白通用 · 钴蓝 · light */
 :root[data-theme="porcelain"] {
-  --bg-base: #e5f0f3;
-  --bg-panel: #eaf5f8;
-  --bg-editor: #f1f8fa;
+  --bg-base: #eef1f4;
+  --bg-panel: #f6f8fa;
+  --bg-editor: #fbfcfd;
   --bg-card: #ffffff;
-  --bg-hover: #daebef;
-  --bg-active: #e4ebfb;
+  --bg-hover: #e3e9ef;
+  --bg-active: #e2e9f8;
   --text-primary: #1b1f26;
   --text-secondary: #4a5261;
   --text-muted: #7c8494;
   --text-inverse: #ffffff;
-  --border: #cde3e8;
-  --border-strong: #9ebec6;
-  --accent: #1d4ed8;
-  --accent-hover: #1739b0;
-  --accent-text: #1b45c4;
-  --accent-border: #8bacf3;
+  --border: #dbe2e8;
+  --border-strong: #b5c1cd;
+  --accent: #2f5fd0;
+  --accent-hover: #2449a8;
+  --accent-text: #2a52b8;
+  --accent-border: #a6bce6;
   --success: #0f9d47;
   --danger: #e5484d;
   --warning: #c9760a;
@@ -166,7 +166,7 @@
   --setting-soft: #f3effe;
   --setting-border: #cab6f6;
   --setting: #7c3aed;
-  --grid-default: #c7e1e7;
+  --grid-default: #ccd6e0;
   /* 缺失槽手调 */
   --on-accent: #ffffff;
   --on-warning: #ffffff;
@@ -178,22 +178,22 @@
 
 /* 宣纸 · 国风宣纸 · 浓墨 · light */
 :root[data-theme="xuan-paper"] {
-  --bg-base: #f5ece3;
-  --bg-panel: #faf1e8;
-  --bg-editor: #fcf6ef;
-  --bg-card: #ffffff;
-  --bg-hover: #f3e5d5;
-  --bg-active: #fae6e3;
+  --bg-base: #efe9dc;
+  --bg-panel: #f4efe2;
+  --bg-editor: #f8f3e8;
+  --bg-card: #f8f3e8;
+  --bg-hover: #ece5d4;
+  --bg-active: #e8dfc9;
   --text-primary: #262019;
   --text-secondary: #574a3a;
   --text-muted: #8a7b66;
   --text-inverse: #fff8ee;
-  --border: #ecdbc8;
-  --border-strong: #ccb397;
-  --accent: #b03a2e;
-  --accent-hover: #8f2c22;
-  --accent-text: #9a2f24;
-  --accent-border: #e4a49a;
+  --border: #ded4bd;
+  --border-strong: #b6a98c;
+  --accent: #a8352a;
+  --accent-hover: #8a281f;
+  --accent-text: #982c22;
+  --accent-border: #d8a59b;
   --success: #2b7a4b;
   --danger: #b3261e;
   --warning: #a86a12;
@@ -209,9 +209,9 @@
   --setting-soft: #e9eef0;
   --setting-border: #afc0c8;
   --setting: #35617a;
-  --grid-default: #ecd8c1;
+  --grid-default: #dbcfb2;
   /* 缺失槽手调 */
-  --on-accent: #ffffff;
+  --on-accent: #fdf8ec;
   --on-warning: #fff8ee;
   --accent-soft: var(--bg-active);
   --bg-soft: rgba(56, 43, 28, 0.05);
@@ -221,22 +221,22 @@
 
 /* 青瓷 · 护眼低饱和 · 陶棕 · light */
 :root[data-theme="celadon"] {
-  --bg-base: #e8f1e9;
-  --bg-panel: #edf6ee;
-  --bg-editor: #f3f9f3;
-  --bg-card: #ffffff;
-  --bg-hover: #deecdf;
-  --bg-active: #f8e7de;
+  --bg-base: #e4ede7;
+  --bg-panel: #edf4ee;
+  --bg-editor: #f4f9f4;
+  --bg-card: #fbfdfb;
+  --bg-hover: #dbe8df;
+  --bg-active: #d3e5d9;
   --text-primary: #1b2a1c;
   --text-secondary: #465c48;
   --text-muted: #768b78;
   --text-inverse: #fff8f2;
-  --border: #d2e3d4;
-  --border-strong: #a6bfa9;
-  --accent: #9a5326;
-  --accent-hover: #7d3f1a;
-  --accent-text: #8a4519;
-  --accent-border: #d5ad98;
+  --border: #cfdcd3;
+  --border-strong: #a3b7ac;
+  --accent: #2f6b57;
+  --accent-hover: #24513f;
+  --accent-text: #296050;
+  --accent-border: #96b7a6;
   --success: #1f8a4c;
   --danger: #cf2f2f;
   --warning: #9a7b00;
@@ -252,7 +252,7 @@
   --setting-soft: #e6edf3;
   --setting-border: #aebed0;
   --setting: #3f5a9c;
-  --grid-default: #cde2cf;
+  --grid-default: #c8d9cd;
   /* 缺失槽手调 */
   --on-accent: #ffffff;
   --on-warning: #fff8f2;
@@ -264,108 +264,22 @@
 
 /* 霜晓 · 清爽浅蓝 · 紫 · light */
 :root[data-theme="frost-dawn"] {
-  --bg-base: #e5f0f4;
-  --bg-panel: #eaf5f9;
-  --bg-editor: #f1f8fb;
-  --bg-card: #ffffff;
-  --bg-hover: #d9ebf2;
-  --bg-active: #eae9f9;
-  --text-primary: #17212e;
-  --text-secondary: #45566b;
-  --text-muted: #788a9d;
-  --text-inverse: #ffffff;
-  --border: #cde2eb;
-  --border-strong: #9ebdca;
-  --accent: #6d4ad6;
-  --accent-hover: #5637b8;
-  --accent-text: #5c3cc4;
-  --accent-border: #b7aff7;
-  --success: #17914f;
-  --danger: #d93030;
-  --warning: #b9780c;
-  --info: #0b7f8c;
-  --danger-soft: #fdf1f1;
-  --danger-border: #f0b4b4;
-  --warning-soft: #fdf5e4;
-  --warning-border: #e1c084;
-  --warning-text: #8a550a;
-  --success-soft: #eaf6ef;
-  --success-border: #9acdad;
-  --success-text: #136a3a;
-  --setting-soft: #e6f0fa;
-  --setting-border: #a7c1da;
-  --setting: #2a5f9e;
-  --grid-default: #c7e0eb;
-  /* 缺失槽手调 */
-  --on-accent: #ffffff;
-  --on-warning: #ffffff;
-  --accent-soft: var(--bg-active);
-  --bg-soft: rgba(31, 49, 56, 0.05);
-  --danger-text: #b92a2a;
-  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%2317212e' fill-opacity='.14'/%3E%3C/svg%3E");
-}
-
-/* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
-:root[data-theme="warm-note"] {
-  --bg-base: #f9ebe0;
-  --bg-panel: #fff0e4;
-  --bg-editor: #fff5ed;
-  --bg-card: #ffffff;
-  --bg-hover: #fae2d0;
-  --bg-active: #e1edfa;
-  --text-primary: #2c2417;
-  --text-secondary: #5c4f39;
-  --text-muted: #948367;
-  --text-inverse: #fff7e9;
-  --border: #f5d8c2;
-  --border-strong: #d8ae8d;
-  --accent: #1f4b78;
-  --accent-hover: #163a60;
-  --accent-text: #1a4269;
-  --accent-border: #8096af;
-  --success: #307048;
-  --danger: #9f2b2b;
-  --warning: #ad6420;
-  --info: #2a7f9e;
-  --danger-soft: #fbece7;
-  --danger-border: #ebb1a2;
-  --warning-soft: #fff3dd;
-  --warning-border: #eabb79;
-  --warning-text: #864a16;
-  --success-soft: #edf5ef;
-  --success-border: #9ecdad;
-  --success-text: #1c5432;
-  --setting-soft: #f2e7d8;
-  --setting-border: #cdb598;
-  --setting: #8c5b35;
-  --grid-default: #f6d4b9;
-  /* 缺失槽手调 */
-  --on-accent: #ffffff;
-  --on-warning: #fff7e9;
-  --accent-soft: var(--bg-active);
-  --bg-soft: rgba(62, 40, 22, 0.05);
-  --danger-text: #962626;
-  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%232c2417' fill-opacity='.16'/%3E%3C/svg%3E");
-}
-
-/* 石墨 · 冷灰 IDE · 蓝紫 · dark */
-:root[data-theme="graphite"] {
-  --bg-base: #0c1014;
-  --bg-panel: #13181c;
-  --bg-editor: #191e23;
-  --bg-card: #20272d;
-  --bg-hover: #252c34;
-  --bg-active: #2f3545;
-  --text-primary: #e6e8ec;
-  --text-secondary: #b7bbc4;
-  --text-muted: #8b909b;
-  --text-inverse: #0d1117;
-  --border: #262f39;
-  --border-strong: #425162;
-  --accent: #6f8cff;
-  --accent-hover: #5a76e8;
-  --accent-text: #8aa2ff;
-  --accent-border: #6b7bb2;
+  --bg-base: #050a10;
+  --bg-panel: #09121a;
+  --bg-editor: #0d1822;
+  --bg-card: #11202c;
+  --bg-hover: #142430;
+  --bg-active: #16323a;
+  --text-primary: #e3ecf7;
+  --text-secondary: #a9bccf;
+  --text-muted: #7b8ea3;
+  --text-inverse: #0a121a;
+  --border: #172734;
+  --border-strong: #294152;
+  --accent: #a78bfa;
+  --accent-hover: #8f6ff0;
+  --accent-text: #c3aeff;
+  --accent-border: #5f6bb0;
   --success: #4cc38a;
   --danger: #f25c5c;
   --warning: #e0a23c;
@@ -381,9 +295,114 @@
   --setting-soft: #2a2a45;
   --setting-border: #5a4a9e;
   --setting: #a78bfa;
-  --grid-default: #26323d;
+  --grid-default: #152e38;
   /* 缺失槽手调（深色：状态色不做正文文字，用 soft-text 提亮版） */
-  --on-accent: #141210;
+  --on-accent: #0b1018;
+  --on-warning: #1e2024;
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(211, 224, 236, 0.06);
+  --danger-text: #ffa1a1;
+  --hl-auto-soft: #534a26;
+  --body-color-default: #e6e8ec;
+  --diff-del-bg: rgba(242, 92, 92, 0.16);
+  --diff-add-bg: rgba(76, 195, 138, 0.16);
+  --diff-change-bg: rgba(224, 162, 60, 0.16);
+  --diff-gap-stripe: rgba(255, 255, 255, 0.05);
+  --diff-del-mark: rgba(242, 92, 92, 0.36);
+  --diff-add-mark: rgba(76, 195, 138, 0.34);
+  --diff-change-mark: rgba(224, 162, 60, 0.4);
+  --tag-foreshadow: #4cc38a;
+  --tag-foreshadow-done: #7fcba3;
+  --tag-comment: #e0a95c;
+  --tag-status: #b49ada;
+  --tag-attach: #92b3d4;
+  --outline-level-1: #6fb3c9;
+  --outline-level-2: #e0a95c;
+  --outline-level-3: #a3c46a;
+  --outline-level-4: #b49ada;
+  --outline-level-5: #e58aa2;
+  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%23e6e8ec' fill-opacity='.12'/%3E%3C/svg%3E");
+}
+
+/* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
+:root[data-theme="warm-note"] {
+  --bg-base: #f2e6cf;
+  --bg-panel: #fbf3dd;
+  --bg-editor: #fffaea;
+  --bg-card: #fffdf4;
+  --bg-hover: #f6eac9;
+  --bg-active: #f6e6a0;
+  --text-primary: #2c2417;
+  --text-secondary: #5c4f39;
+  --text-muted: #948367;
+  --text-inverse: #fff7e9;
+  --border: #e9dcbb;
+  --border-strong: #c7b68d;
+  --accent: #1f4b78;
+  --accent-hover: #163a60;
+  --accent-text: #1a4269;
+  --accent-border: #a7bad2;
+  --success: #307048;
+  --danger: #9f2b2b;
+  --warning: #ad6420;
+  --info: #2a7f9e;
+  --danger-soft: #fbece7;
+  --danger-border: #ebb1a2;
+  --warning-soft: #fff3dd;
+  --warning-border: #eabb79;
+  --warning-text: #864a16;
+  --success-soft: #edf5ef;
+  --success-border: #9ecdad;
+  --success-text: #1c5432;
+  --setting-soft: #f2e7d8;
+  --setting-border: #cdb598;
+  --setting: #8c5b35;
+  --grid-default: #e7d5ac;
+  /* 缺失槽手调 */
+  --on-accent: #ffffff;
+  --on-warning: #fff7e9;
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(62, 40, 22, 0.05);
+  --danger-text: #962626;
+  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%232c2417' fill-opacity='.16'/%3E%3C/svg%3E");
+}
+
+/* 石墨 · 冷灰 IDE · 蓝紫 · dark */
+:root[data-theme="graphite"] {
+  --bg-base: #131619;
+  --bg-panel: #16191d;
+  --bg-editor: #16191d;
+  --bg-card: #1a1e22;
+  --bg-hover: #1e2328;
+  --bg-active: #1d2735;
+  --text-primary: #e6e8ec;
+  --text-secondary: #b7bbc4;
+  --text-muted: #8b909b;
+  --text-inverse: #0d1117;
+  --border: #262b31;
+  --border-strong: #3a424b;
+  --accent: #6f8cff;
+  --accent-hover: #5a76e8;
+  --accent-text: #8aa2ff;
+  --accent-border: #3f4c73;
+  --success: #4cc38a;
+  --danger: #f25c5c;
+  --warning: #e0a23c;
+  --info: #38b6d9;
+  --danger-soft: #3a2224;
+  --danger-border: #8a3a3d;
+  --warning-soft: #3a3020;
+  --warning-border: #8c6b33;
+  --warning-text: #ffd27d;
+  --success-soft: #1f3a2e;
+  --success-border: #2d8058;
+  --success-text: #73e0a8;
+  --setting-soft: #2a2a45;
+  --setting-border: #5a4a9e;
+  --setting: #a78bfa;
+  --grid-default: #232830;
+  /* 缺失槽手调（深色：状态色不做正文文字，用 soft-text 提亮版） */
+  --on-accent: #0d1014;
   --on-warning: #1e2024;
   --accent-soft: var(--bg-active);
   --bg-soft: rgba(211, 224, 236, 0.06);
@@ -412,22 +431,22 @@
 
 /* 玄晶 · OLED 纯黑 · 薄荷青 · dark */
 :root[data-theme="black-crystal"] {
-  --bg-base: #0c110f;
-  --bg-panel: #131817;
-  --bg-editor: #191f1d;
-  --bg-card: #202826;
-  --bg-hover: #252e2b;
-  --bg-active: #253b34;
-  --text-primary: #f2f2f2;
-  --text-secondary: #bcbcbc;
-  --text-muted: #858585;
-  --text-inverse: #000000;
-  --border: #25312e;
-  --border-strong: #425450;
-  --accent: #2fd9b5;
-  --accent-hover: #20bd9c;
-  --accent-text: #4fe6c6;
-  --accent-border: #72b29f;
+  --bg-base: #000000;
+  --bg-panel: #050605;
+  --bg-editor: #080908;
+  --bg-card: #0c0e0c;
+  --bg-hover: #0f1512;
+  --bg-active: #0d2a18;
+  --text-primary: #dff7e4;
+  --text-secondary: #a8c9b0;
+  --text-muted: #6f8a76;
+  --text-inverse: #06120a;
+  --border: #1b1f1c;
+  --border-strong: #2e3a33;
+  --accent: #33ff6a;
+  --accent-hover: #22d958;
+  --accent-text: #45ff80;
+  --accent-border: #1c7f3e;
   --success: #6fdc7a;
   --danger: #ff5f5f;
   --warning: #f2b33d;
@@ -443,9 +462,9 @@
   --setting-soft: #262038;
   --setting-border: #5c4a9e;
   --setting: #b48cff;
-  --grid-default: #263431;
+  --grid-default: #14241a;
   /* 缺失槽手调（纯黑底：淡底槽透明度略提，保证看得见） */
-  --on-accent: #141210;
+  --on-accent: #04120a;
   --on-warning: #000000;
   --accent-soft: var(--bg-active);
   --bg-soft: rgba(211, 226, 222, 0.06);
@@ -474,22 +493,22 @@
 
 /* 溟夜 · 深蓝夜 · 玫粉 · dark（1.6.x 旧深色数据的迁移目标） */
 :root[data-theme="deep-night"] {
-  --bg-base: #081018;
-  --bg-panel: #101820;
-  --bg-editor: #151e28;
-  --bg-card: #1b2734;
-  --bg-hover: #1e2d3c;
-  --bg-active: #422f36;
+  --bg-base: #070d15;
+  --bg-panel: #0b1320;
+  --bg-editor: #101826;
+  --bg-card: #16202f;
+  --bg-hover: #1a2737;
+  --bg-active: #22344a;
   --text-primary: #e8edf5;
   --text-secondary: #b3bfd0;
   --text-muted: #8593a6;
   --text-inverse: #0a0f18;
-  --border: #1d2f42;
-  --border-strong: #345271;
-  --accent: #f0559b;
-  --accent-hover: #d63f83;
-  --accent-text: #ff7ab4;
-  --accent-border: #ae6581;
+  --border: #1e2b3c;
+  --border-strong: #33465c;
+  --accent: #cfe0ff;
+  --accent-hover: #a8c2f0;
+  --accent-text: #dbe8ff;
+  --accent-border: #5d7699;
   --success: #4fc98a;
   --danger: #e5484d;
   --warning: #e0a23c;
@@ -505,9 +524,9 @@
   --setting-soft: #12283a;
   --setting-border: #2a6a8c;
   --setting: #38b6d9;
-  --grid-default: #1b3249;
+  --grid-default: #1b2838;
   /* 缺失槽手调 */
-  --on-accent: #141210;
+  --on-accent: #0b1320;
   --on-warning: #0f1620;
   --accent-soft: var(--bg-active);
   --bg-soft: rgba(202, 225, 250, 0.06);
@@ -536,22 +555,22 @@
 
 /* 烛夜 · 暖夜烛火 · 橙 · dark */
 :root[data-theme="candle-night"] {
-  --bg-base: #160d0a;
-  --bg-panel: #1e1511;
-  --bg-editor: #251a17;
-  --bg-card: #30221d;
-  --bg-hover: #372721;
-  --bg-active: #423127;
+  --bg-base: #140e0a;
+  --bg-panel: #1a1310;
+  --bg-editor: #21160f;
+  --bg-card: #2b1d12;
+  --bg-hover: #2d1f15;
+  --bg-active: #3b2717;
   --text-primary: #f0e8dc;
   --text-secondary: #c4b7a4;
   --text-muted: #978a76;
   --text-inverse: #1a1208;
-  --border: #3d2821;
-  --border-strong: #68463a;
+  --border: #382619;
+  --border-strong: #57402b;
   --accent: #f2883c;
   --accent-hover: #d86f26;
   --accent-text: #ffa463;
-  --accent-border: #b58262;
+  --accent-border: #7a4c26;
   --success: #5fc98a;
   --danger: #f0584a;
   --warning: #d9c74a;
@@ -567,9 +586,9 @@
   --setting-soft: #2a2238;
   --setting-border: #5a4a8a;
   --setting: #b08cff;
-  --grid-default: #422920;
+  --grid-default: #33241a;
   /* 缺失槽手调 */
-  --on-accent: #141210;
+  --on-accent: #1a1008;
   --on-warning: #1c1611;
   --accent-soft: var(--bg-active);
   --bg-soft: rgba(243, 215, 205, 0.06);

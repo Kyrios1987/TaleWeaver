@@ -17,12 +17,12 @@ export type ThemeId =
   | "porcelain"
   | "xuan-paper"
   | "celadon"
-  | "frost-dawn"
   | "warm-note"
   | "graphite"
   | "black-crystal"
   | "deep-night"
-  | "candle-night";
+  | "candle-night"
+  | "frost-dawn";
 
 /** 选择器色板预览：四个关键槽的字面值。
  *  必须写死 hex——预览要展示「那一套」的颜色，而不是当前生效主题的颜色。
@@ -44,53 +44,53 @@ export interface ThemeMeta {
   name: string;
   /** 一句话定位（选择器副标题） */
   desc: string;
-  /** 派生模式：浅 6 套 → light，深 4 套 → dark */
+  /** 派生模式：浅 5 套 → light，深 5 套 → dark */
   mode: ThemeMode;
   /** 色板预览 */
   swatch: ThemeSwatch;
 }
 
-/** 十套主题清单（顺序 = 设置页展示顺序：先浅后深） */
+/** 十套主题清单（顺序 = 设置页展示顺序：先 5 浅后 5 深） */
 export const THEMES: ThemeMeta[] = [
   {
     id: "default", name: "默认", desc: "米白稿纸 · 粉", mode: "light",
     swatch: { paper: "#fbf9f4", card: "#ffffff", text: "#2a2620", accent: "#e0567c" },
   },
   {
-    id: "porcelain", name: "瓷白", desc: "冷白通用 · 钴蓝", mode: "light",
-    swatch: { paper: "#f1f8fa", card: "#ffffff", text: "#1b1f26", accent: "#1d4ed8" },
+    id: "porcelain", name: "瓷白", desc: "冷白釉瓷 · 钴蓝", mode: "light",
+    swatch: { paper: "#fbfcfd", card: "#ffffff", text: "#1b1f26", accent: "#2f5fd0" },
   },
   {
-    id: "xuan-paper", name: "宣纸", desc: "国风宣纸 · 朱砂", mode: "light",
-    swatch: { paper: "#fcf6ef", card: "#ffffff", text: "#262019", accent: "#b03a2e" },
+    id: "xuan-paper", name: "宣纸", desc: "哑光纸 · 朱砂印", mode: "light",
+    swatch: { paper: "#f8f3e8", card: "#f8f3e8", text: "#262019", accent: "#a8352a" },
   },
   {
-    id: "celadon", name: "青瓷", desc: "护眼低饱和 · 陶棕", mode: "light",
-    swatch: { paper: "#f3f9f3", card: "#ffffff", text: "#1b2a1c", accent: "#9a5326" },
+    id: "celadon", name: "青瓷", desc: "青釉冰裂 · 深青", mode: "light",
+    swatch: { paper: "#f4f9f4", card: "#fbfdfb", text: "#1b2a1c", accent: "#2f6b57" },
   },
   {
-    id: "frost-dawn", name: "霜晓", desc: "清爽浅蓝 · 紫", mode: "light",
-    swatch: { paper: "#f1f8fb", card: "#ffffff", text: "#17212e", accent: "#6d4ad6" },
+    id: "warm-note", name: "暖笺", desc: "米黄横线 · 荧光笔", mode: "light",
+    swatch: { paper: "#fffaea", card: "#fffdf4", text: "#2c2417", accent: "#1f4b78" },
   },
   {
-    id: "warm-note", name: "暖笺", desc: "怀旧稿纸 · 藏蓝", mode: "light",
-    swatch: { paper: "#fff5ed", card: "#ffffff", text: "#2c2417", accent: "#1f4b78" },
+    id: "graphite", name: "石墨", desc: "代码编辑器 · 扁平深灰", mode: "dark",
+    swatch: { paper: "#16191d", card: "#1a1e22", text: "#e6e8ec", accent: "#6f8cff" },
   },
   {
-    id: "graphite", name: "石墨", desc: "冷灰 IDE · 蓝紫", mode: "dark",
-    swatch: { paper: "#191e23", card: "#20272d", text: "#e6e8ec", accent: "#6f8cff" },
+    id: "black-crystal", name: "终端", desc: "黑底荧光绿 · 黑客", mode: "dark",
+    swatch: { paper: "#080908", card: "#0c0e0c", text: "#dff7e4", accent: "#33ff6a" },
   },
   {
-    id: "black-crystal", name: "玄晶", desc: "OLED 纯黑 · 薄荷青", mode: "dark",
-    swatch: { paper: "#191f1d", card: "#202826", text: "#f2f2f2", accent: "#2fd9b5" },
+    id: "deep-night", name: "溟夜", desc: "夜与月 · 月光冷白", mode: "dark",
+    swatch: { paper: "#101826", card: "#16202f", text: "#e8edf5", accent: "#cfe0ff" },
   },
   {
-    id: "deep-night", name: "溟夜", desc: "深蓝夜 · 玫粉", mode: "dark",
-    swatch: { paper: "#151e28", card: "#1b2734", text: "#e8edf5", accent: "#f0559b" },
+    id: "candle-night", name: "烛夜", desc: "烛光 · 暖棕衰减", mode: "dark",
+    swatch: { paper: "#21160f", card: "#2b1d12", text: "#f0e8dc", accent: "#f2883c" },
   },
   {
-    id: "candle-night", name: "烛夜", desc: "暖夜烛火 · 橙", mode: "dark",
-    swatch: { paper: "#251a17", card: "#30221d", text: "#f0e8dc", accent: "#f2883c" },
+    id: "frost-dawn", name: "极夜", desc: "极光青紫 · 双色", mode: "dark",
+    swatch: { paper: "#0d1822", card: "#11202c", text: "#e3ecf7", accent: "#a78bfa" },
   },
 ];
 
@@ -233,15 +233,15 @@ export type GridLineStyle = "none" | "solid" | "dashed";
  *  运行时优先现读 cssColor('--grid-default')，这里只做读不到时的兜底） */
 export const GRID_DEFAULT_COLOR: Record<ThemeId, string> = {
   default: "#D8D2C6",
-  porcelain: "#c7e1e7",
-  "xuan-paper": "#ecd8c1",
-  celadon: "#cde2cf",
-  "frost-dawn": "#c7e0eb",
-  "warm-note": "#f6d4b9",
-  graphite: "#26323d",
-  "black-crystal": "#263431",
-  "deep-night": "#1b3249",
-  "candle-night": "#422920",
+  porcelain: "#ccd6e0",
+  "xuan-paper": "#dbcfb2",
+  celadon: "#c8d9cd",
+  "warm-note": "#e7d5ac",
+  graphite: "#232830",
+  "black-crystal": "#14241a",
+  "deep-night": "#1b2838",
+  "candle-night": "#33241a",
+  "frost-dawn": "#152e38",
 };
 
 /** 当前生效的网格默认色：先读 CSS 变量（跟随主题块），失败回逐套兜底表 */

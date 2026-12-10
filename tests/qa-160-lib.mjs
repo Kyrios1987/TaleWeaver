@@ -347,16 +347,16 @@ export const THEME_NAMES = {
   porcelain: '瓷白',
   'xuan-paper': '宣纸',
   celadon: '青瓷',
-  'frost-dawn': '霜晓',
   'warm-note': '暖笺',
   graphite: '石墨',
-  'black-crystal': '玄晶',
+  'black-crystal': '终端',
   'deep-night': '溟夜',
   'candle-night': '烛夜',
+  'frost-dawn': '极夜',
 };
 
-export const LIGHT_THEME_IDS = ['default', 'porcelain', 'xuan-paper', 'celadon', 'frost-dawn', 'warm-note'];
-export const DARK_THEME_IDS = ['graphite', 'black-crystal', 'deep-night', 'candle-night'];
+export const LIGHT_THEME_IDS = ['default', 'porcelain', 'xuan-paper', 'celadon', 'warm-note'];
+export const DARK_THEME_IDS = ['graphite', 'black-crystal', 'deep-night', 'candle-night', 'frost-dawn'];
 export const ALL_THEME_IDS = [...LIGHT_THEME_IDS, ...DARK_THEME_IDS];
 
 /** 走真实入口切主题：设置 → 外观 → 主题卡片（按中文名匹配）。
