@@ -239,6 +239,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **v1.8.4** 的产物已打齐：Setup / portable / zip + `RELEASE-NOTES-1.8.4.md`，1.8.3 的产物在 `..\taleweaver-release-archive\`。exe 冒烟过（页脚 `v1.8.4`，设置 → AI 接入 有预算输入框）。
 - **v1.8.5** 的四条 A 组 + 三条维护者向已完成，产物打齐（Setup / portable / zip + `RELEASE-NOTES-1.8.5.md`），1.8.4 及更早的产物在 `..\taleweaver-release-archive\`。四道闸全绿（`cargo test` 154 passed / 1 ignored）。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
+- **1.9.0 的范围已单独成文：`PLAN-1.9.0.md`**（S0 补 1.8.5 实机冒烟 → S1 长文本超时 → S2 带上下文的 ai-chat 路由 → S3 `MapNode.judged`；不做清单里写明了 P1#5 / P1#7 / P3#13 / P3#14 为什么不进这一版）。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
 
