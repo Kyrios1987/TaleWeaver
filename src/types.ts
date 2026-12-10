@@ -470,6 +470,13 @@ export interface AiConfigStatus {
   thinkingBudget?: number | null;
   thinkingKind: AiThinkingKind;
   pricePerToken?: number | null;
+  /**
+   * 1.8.4：写前上下文包的字符预算。null / 缺省 = 还没设过，后端按默认值（8000）走。
+   * 真正的装箱在 Rust 侧（`ai_context.rs`），这里只负责记住用户的选择。
+   */
+  contextBudget?: number | null;
+  /** 没设过时后端用的默认预算，界面上要给用户看到「不填就是这么多」 */
+  contextBudgetDefault?: number;
   balance?: number | null;
   /** 该平台是否提供官方余额查询接口（目前只有 DeepSeek） */
   balanceQuery: boolean;

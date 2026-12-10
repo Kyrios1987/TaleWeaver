@@ -31,6 +31,10 @@ pub struct AiConfig {
     pub tokens_prompt: i64,
     #[serde(default)]
     pub tokens_completion: i64,
+    /// 1.8.4：写前上下文包的字符预算。`None` = 用 `ai_context::Options::default()` 的 8000。
+    /// 落在这里而不是别处，是因为它随「AI 接入」一起走 ai.json，换机器时跟着配置一起搬。
+    #[serde(default)]
+    pub context_budget: Option<i64>,
 }
 
 impl Default for AiConfig {
@@ -50,6 +54,7 @@ impl Default for AiConfig {
             balance: None,
             tokens_prompt: 0,
             tokens_completion: 0,
+            context_budget: None,
         }
     }
 }
@@ -233,7 +238,15 @@ impl AiService {
             "usage": { "prompt": cfg.tokens_prompt, "completion": cfg.tokens_completion, "total": total },
             // 费用按用户填写的单价本地折算；没填单价就只给 token 量
             "cost": cfg.price_per_token.map(|price| price * total as f64),
+            // 1.8.4：上下文包预算。null = 还没设过，前端显示默认值
+            "contextBudget": cfg.context_budget,
+            "contextBudgetDefault": crate::ai_context::Options::default().budget_chars,
         })
+    }
+
+    /// 写前上下文包该用多大预算（1.8.4）。设置页那次 PUT 走 `set_config`，这里只读。
+    pub fn context_options(&self) -> crate::ai_context::Options {
+        crate::ai_context::Options::from_budget(self.config.read().unwrap().context_budget)
     }
 
     pub fn set_config(&self, body: &Value) -> Result<Value, String> {
@@ -251,6 +264,10 @@ impl AiService {
         if let Some(v) = body.get("thinkingBudget") { cfg.thinking_budget = v.as_i64(); }
         if let Some(v) = body.get("pricePerToken") { cfg.price_per_token = v.as_f64(); }
         if let Some(v) = body.get("balance") { cfg.balance = v.as_f64(); }
+        // 1.8.4：上下文预算。接受 null 表示「回到默认」，数字则夹到 [2000, 120000]
+        if let Some(v) = body.get("contextBudget") {
+            cfg.context_budget = v.as_i64().map(|chars| chars.clamp(2000, 120_000));
+        }
         if body["resetUsage"].as_bool() == Some(true) {
             cfg.tokens_prompt = 0;
             cfg.tokens_completion = 0;

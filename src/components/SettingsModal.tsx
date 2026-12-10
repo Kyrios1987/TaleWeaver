@@ -347,8 +347,29 @@ export default function SettingsModal({
     setAiCfg(await api.aiConfig().catch(() => null));
   }
 
-  async function makeDefault(id: string) {
-    // 2.0.1：顺序反过来——先让后端接受，成功了才改本地默认项。
+  /**
+   * 1.8.4：写前上下文预算。留空 = 交还给后端默认值（8000 字）。
+   *
+   * 这一项**不进模型卡片**：它不是某个模型的参数，而是「这一本书一次问答允许带多少资料」，
+   * 所以挂在本页模型列表下方，跟着 ai.json 走，切模型不会丢。
+   */
+  async function saveContextBudget(raw: string) {
+    const text = raw.trim();
+    const value = text === "" ? null : Number(text);
+    if (value !== null && (!Number.isFinite(value) || value < 2000 || value > 120_000)) {
+      setAiMsg("上下文预算要落在 2000–120000 之间");
+      return;
+    }
+    try {
+      await api.setAiConfig({ contextBudget: value });
+      setAiMsg(value === null ? "上下文预算已恢复默认" : `上下文预算已设为 ${value} 字`);
+    } catch (e) {
+      setAiMsg(`上下文预算保存失败：${errText(e)}`);
+    }
+    setAiCfg(await api.aiConfig().catch(() => null));
+  }
+
+  async function makeDefault(id: string) {    // 2.0.1：顺序反过来——先让后端接受，成功了才改本地默认项。
     // 反过来做的话，后端拒绝（条目缺地址/写盘失败）时本地已经显示「默认」，
     // 与真正生效的配置不符，而且用户拿不到任何提示。
     try {
@@ -1082,6 +1103,27 @@ export default function SettingsModal({
                         : aiCfg
                           ? `当前默认：${aiCfg.baseUrl && aiCfg.model ? (aiList.find((m) => m.id === aiDefault)?.name ?? aiCfg.model) : "未配置模型"}${aiCfg.hasKey ? "" : " · 未填 API Key"} · 累计 ${aiCfg.usage.total} token${aiCfg.cost !== null && aiCfg.cost !== undefined ? ` · 费用 ¥${aiCfg.cost.toFixed(4)}` : ""}`
                           : ""}
+                    </p>
+                    <div className="tw-field">
+                      <span>写前上下文预算（字符数）</span>
+                      <div className="tw-row">
+                        <input
+                          key={`budget-${aiCfg?.contextBudget ?? "none"}`}
+                          className="tw-input"
+                          type="number"
+                          min={2000}
+                          max={120000}
+                          step={1000}
+                          defaultValue={aiCfg?.contextBudget ?? ""}
+                          placeholder={`留空 = 默认 ${aiCfg?.contextBudgetDefault ?? 8000}`}
+                          onBlur={(e) => void saveContextBudget(e.target.value)}
+                        />
+                        <button className="tw-btn" onClick={() => void saveContextBudget("")}>恢复默认</button>
+                      </div>
+                    </div>
+                    <p className="tw-set-hint">
+                      每次问答最多带进多少字：本章章纲、上一章结尾、命中的角色与设定按优先级装到这个数为止。
+                      数值越大给模型的资料越多，花掉的 token 也越多（2000–120000）。
                     </p>
                   </>
                 ) : (

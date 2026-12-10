@@ -49,6 +49,21 @@ impl Default for Options {
     }
 }
 
+impl Options {
+    /// 把设置页的预算换算成这一轮 Options（1.8.4）。
+    ///
+    /// 上下各留一道边：低于 2000 连「本章章纲 + 上一章结尾」都装不下，等于给了个空上下文；
+    /// 高于 120000 就不是打包而是把整本书灌进去，费用用户自己承担，但得有个上限。
+    /// `None`（没设过）直接用默认的 8000。
+    pub fn from_budget(budget: Option<i64>) -> Self {
+        let mut opts = Self::default();
+        if let Some(chars) = budget {
+            opts.budget_chars = chars.clamp(2000, 120_000) as usize;
+        }
+        opts
+    }
+}
+
 /// 一个角色进上下文时要带的信息（由调用方从 planning 里拼好，**全字段**）。
 #[derive(Clone, Debug)]
 pub struct CharacterEntry {
@@ -592,6 +607,15 @@ mod tests {
         assert!(!tail.contains("第1段"), "整章带进来就是旧行为：{tail}");
         assert!(tail.contains("第12段") && tail.contains("第10段"), "{tail}");
         assert_eq!(tail.lines().count(), 3);
+    }
+
+    /// 1.8.4：预算来自设置页，但两边都得有边——太小等于没给上下文，太大就是把整本书灌进去。
+    #[test]
+    fn budget_from_settings_is_clamped_both_ways() {
+        assert_eq!(Options::from_budget(None).budget_chars, 8000, "没设过就用默认 8000");
+        assert_eq!(Options::from_budget(Some(10)).budget_chars, 2000, "下限 2000");
+        assert_eq!(Options::from_budget(Some(9_999_999)).budget_chars, 120_000, "上限 120000");
+        assert_eq!(Options::from_budget(Some(12_000)).budget_chars, 12_000, "区间内原样生效");
     }
 
     #[test]

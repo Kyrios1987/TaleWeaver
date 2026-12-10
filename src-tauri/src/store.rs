@@ -761,13 +761,20 @@ impl Project {
 
     pub fn details(&self) -> Result<Value> {
         // goal_words 列（迁移 007）自 1.2.0 起闲置：单章目标覆盖已取消，一律按前端全局目标算
+        //
+        // 1.8.4：排序必须带卷序。原来只有 `ORDER BY d.sort_order, d.id`，
+        // 而 `sort_order` 是**卷内**计数、不同卷可以撞号（第一卷第一章和某个未分卷章节都是 0）。
+        // 撞号之后由 `d.id` 兜底，而 id 是随机串——于是同一份库两次读出来的顺序可以不同。
+        // 表现：① 章节目录偶尔换个顺序；② AI 上下文包把「上一章」认成了另一卷的章节。
+        // 现在按 UI 真实的渲染顺序排：卷序（未分卷排最后）→ 卷内序 → id。
         let mut select = self.db.prepare("SELECT d.id, d.kind, d.title, d.group_id, c.count,
             a.object_hash,
             EXISTS(SELECT 1 FROM revisions r WHERE r.branch_id = ?1 AND r.document_id = d.id AND r.source = 'manual') AS finalized
             FROM documents d
+            LEFT JOIN manuscript_groups g ON g.id = d.group_id
             LEFT JOIN manuscript_counts c ON c.document_id = d.id AND c.branch_id = ?1
             LEFT JOIN autosave_state a ON a.document_id = d.id AND a.branch_id = ?1
-            ORDER BY d.sort_order, d.id")?;
+            ORDER BY coalesce(g.sort_order, 2147483647), d.sort_order, d.id")?;
         let rows = select.query_map([&self.branch], |row| Ok((DocumentSummary {
             id: row.get(0)?, kind: row.get(1)?, title: row.get(2)?, group_id: row.get(3)?, word_count: row.get(4)?,
             finalized: row.get::<_, i64>(6)? != 0,

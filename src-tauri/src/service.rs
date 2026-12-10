@@ -254,8 +254,9 @@ impl Service {
             ("POST", [id, "documents", doc, "ai-context"]) => {
                 let project = Project::open(projects, id)?;
                 let live = body["text"].as_str();
+                // 1.8.4：预算从设置页来（ai.json 的 context_budget），没设过用默认 8000
                 let packet = crate::ai_context::for_document(
-                    &project, doc, live, &crate::ai_context::Options::default(),
+                    &project, doc, live, &self.ai_handle().context_options(),
                 )?;
                 Ok(json!({
                     "text": packet.render(),
