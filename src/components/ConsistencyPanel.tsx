@@ -2,7 +2,7 @@
 //
 // 1.5.0 A10：范围可选（当前章 / 本卷 / 全书），文案如实说明「只送检开头一段」；
 // 1.5.0 C3：结果可一键复制带走。
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { aiChatAuto, aiChatInProject } from "../api/client";
 import { useAiState } from "../api/ai";
 import { errText } from "../errors";
@@ -73,8 +73,6 @@ export default function ConsistencyPanel({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  /** 改范围后点「重新检查」自增，触发重跑 */
-  const [runId, setRunId] = useState(0);
   const { available, tip } = useAiState();
 
   const run = useCallback(async () => {
@@ -138,13 +136,10 @@ export default function ConsistencyPanel({
     } finally {
       setBusy(false);
     }
-    // loadContext / context 由父级按当前章重建，这里只在「打开 / 换范围 / 点重新检查」时跑
+    // loadContext / context 由父级按当前章重建；这里只由「开始检查」按钮显式触发，
+    // 不在打开面板或切范围时自动跑（用户 2026-12-11 反馈：切一下范围就开跑，很吵）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [available, tip, scope, groupId, runId]);
-
-  useEffect(() => {
-    void run();
-  }, [run]);
+  }, [available, tip, scope, groupId]);
 
   async function copyResult() {
     try {
@@ -190,8 +185,8 @@ export default function ConsistencyPanel({
               </select>
             </label>
           )}
-          <button className="tw-btn" disabled={busy || !available} onClick={() => setRunId((v) => v + 1)}>
-            {busy ? "检查中…" : "重新检查"}
+          <button className="tw-btn" disabled={busy || !available} onClick={() => void run()}>
+            {busy ? "检查中…" : text ? "重新检查" : "开始检查"}
           </button>
           <span className="cons-limit">
             只送检{scopeLabel(scope)}正文（按段落切段，每段不超过 {CONSISTENCY_CHUNK} 字）
@@ -202,7 +197,12 @@ export default function ConsistencyPanel({
           {busy ? (
             "检查中…"
           ) : (
-            <textarea value={text} onChange={(e) => setText(e.target.value)} readOnly={!text || failed} />
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              readOnly={!text || failed}
+              placeholder="选好检查范围后点「开始检查」。"
+            />
           )}
         </div>
         <div className="cons-foot">
