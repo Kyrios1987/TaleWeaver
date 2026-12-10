@@ -23,7 +23,7 @@ import { hideCurrentWindow, rememberBounds } from "../api/windows";
 import { useConfirm } from "../components/panels/PanelKit";
 import MindMapConvertDialog from "../components/MindMapConvertDialog";
 import { errText } from "../errors";
-import { followExternalAppearance } from "../theme";
+import { followExternalAppearance, cssColor, subscribeAppearance } from "../theme";
 import { MINDMAP_THEMES, RAINBOW_LINES, themeByKey } from "../mindmap/themes";
 import CreateBtn, { createBtnConfig } from "../mindmap/createBtn";
 // 1.8.0 D-4：节点文字与原文的唯一口径。本文件不再自己截断文字、也不再自带 MAX_TEXT 常量，
@@ -96,6 +96,18 @@ function mindmapError(e: unknown): string {
 
 function newTree(name: string): MindNode {
   return { data: { text: name }, children: [] };
+}
+
+/**
+ * 脑图画布底色跟随 App 主题，而不是脑图主题。
+ *
+ * `mindmap/themes.ts` 的 `base()` 把 `backgroundColor` 写死成浅色（`#fbf9f4` / `#fff8f0` …），
+ * 于是切到深色主题后画布仍是那一块浅色——用户看到的「纯白画布」。这里只覆盖背景一层，
+ * 节点配色仍走脑图主题（`--bg-editor` 在各主题里都有声明，取不到时退回原色）。
+ */
+function canvasConfig(theme: { config: Record<string, unknown> }) {
+  const fallback = String((theme.config as { backgroundColor?: string }).backgroundColor ?? "#fbf9f4");
+  return { ...theme.config, backgroundColor: cssColor("--bg-editor", fallback) };
 }
 
 function walk(node: MindNode, depth: number, visit: (n: MindNode, depth: number) => void) {
@@ -258,8 +270,18 @@ export default function MindMapWindow({ projectId }: Props) {
   }, [projectId]);
 
   // 1.7.4：主窗换肤后本窗外壳（拖拽条 / 侧栏 / 弹层）要跟着变。
-  // 画布本身不跟——脑图主题是作品数据（current.theme），有自己的选择器，跟全局皮肤是两回事。
   useEffect(() => followExternalAppearance(), []);
+
+  // 画布底色跟着 App 主题走（用户 2026-12-11 反馈：深色主题下画布仍是一整块浅色）。
+  // 只刷 `backgroundColor` 这一层重绘；节点与连线的配色仍归脑图主题（current.theme）管，
+  // 两者互不干扰——这也正是 `canvasConfig()` 只覆盖背景的原因。
+  const canvasTheme = current?.theme ?? "default";
+  useEffect(
+    () => subscribeAppearance(() => {
+      mindRef.current?.setThemeConfig(canvasConfig(themeByKey(canvasTheme)));
+    }),
+    [canvasTheme],
+  );
 
   // 载入作品资料里的脑图清单。
   // fromRemote=true 表示这次是别的窗口改了数据触发的刷新：同一张脑图也要重建实例，
@@ -431,7 +453,7 @@ export default function MindMapWindow({ projectId }: Props) {
       data: (current.data as MindNode) ?? newTree(current.name),
       layout: current.layout,
       theme: "default",
-      themeConfig: theme.config,
+      themeConfig: canvasConfig(theme),
       rainbowLinesConfig: { open: Boolean(theme.rainbow), colorsList: RAINBOW_LINES },
       fit: true,
       // 库自带一个「快捷创建子节点」按钮（选中节点时画在节点右侧），位置与我们的「＋」完全重叠、
@@ -539,7 +561,7 @@ export default function MindMapWindow({ projectId }: Props) {
     const mind = mindRef.current;
     if (!mind || !current) return;
     const theme = themeByKey(current.theme);
-    mind.setThemeConfig(theme.config);
+    mind.setThemeConfig(canvasConfig(theme));
     // 彩虹连线要用插件自己的 API（updateConfig 不会重绘线条）
     mind.rainbowLines?.updateRainLinesConfig({ open: Boolean(theme.rainbow), colorsList: RAINBOW_LINES });
   }, [current?.theme, current]);

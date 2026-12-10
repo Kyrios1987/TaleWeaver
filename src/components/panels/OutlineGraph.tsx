@@ -187,7 +187,18 @@ export default function OutlineGraph({ nodes, rootTitle, attachedCount, onChange
     mind.on("node_contextmenu", onContext);
     mind.on("node_dblclick", onDblClick);
 
+    // 独立窗随时可以拉大拉小，但 simple-mind-map 只在初始化时量一次容器：内部 svg 尺寸和
+    // 拖拽/缩放的边界都按当时的盒子算。窗口拉大后画布仍停在原来那一小块，拖不过去
+    // （用户 2026-12-11 反馈「只有左上区域可用，超出就被截断」）。
+    // ResizeObserver 把新尺寸喂回去，再 fit 一次，把小窗时跑到视口外的节点拉回来。
+    const ro = new ResizeObserver(() => {
+      (mind as { resize?: () => void }).resize?.();
+      mind.view?.fit();
+    });
+    ro.observe(el);
+
     return () => {
+      ro.disconnect();
       mind.off("data_change", onDataChange);
       mind.off("scale", onScale);
       mind.off("node_contextmenu", onContext);
