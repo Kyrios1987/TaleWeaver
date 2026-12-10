@@ -38,40 +38,40 @@ const EXPECT = {
     '--danger-text': '#c0392b',
   },
   porcelain: {
-    '--bg-editor': '#fbfcfd', '--bg-card': '#ffffff', '--text-primary': '#1b1f26',
-    '--accent': '#1d4ed8', '--grid-default': '#d8dbe0', '--danger-text': '#c62a2f',
+    '--bg-editor': '#f1f8fa', '--bg-card': '#ffffff', '--text-primary': '#1b1f26',
+    '--accent': '#1d4ed8', '--grid-default': '#c7e1e7', '--danger-text': '#c62a2f',
   },
   'xuan-paper': {
-    '--bg-editor': '#fbf8f1', '--bg-card': '#fffcf6', '--text-primary': '#262019',
-    '--accent': '#2b2622', '--grid-default': '#e0d6c4',
+    '--bg-editor': '#fcf6ef', '--bg-card': '#ffffff', '--text-primary': '#262019',
+    '--accent': '#b03a2e', '--grid-default': '#ecd8c1',
   },
   celadon: {
-    '--bg-editor': '#f7faf7', '--bg-card': '#fbfdfb', '--text-primary': '#1b2a1c',
-    '--accent': '#8a5a3a', '--grid-default': '#cfdbcf',
+    '--bg-editor': '#f3f9f3', '--bg-card': '#ffffff', '--text-primary': '#1b2a1c',
+    '--accent': '#9a5326', '--grid-default': '#cde2cf',
   },
   'frost-dawn': {
-    '--bg-editor': '#f8fbfe', '--bg-card': '#ffffff', '--text-primary': '#17212e',
-    '--accent': '#6d4ad6', '--grid-default': '#cedbea',
+    '--bg-editor': '#f1f8fb', '--bg-card': '#ffffff', '--text-primary': '#17212e',
+    '--accent': '#6d4ad6', '--grid-default': '#c7e0eb',
   },
   'warm-note': {
-    '--bg-editor': '#fff7e0', '--bg-card': '#fffaea', '--text-primary': '#2c2417',
-    '--accent': '#23456b', '--grid-default': '#e6d5b1',
+    '--bg-editor': '#fff5ed', '--bg-card': '#ffffff', '--text-primary': '#2c2417',
+    '--accent': '#1f4b78', '--grid-default': '#f6d4b9',
   },
   graphite: {
-    '--bg-editor': '#1b1d20', '--bg-card': '#2d2f35', '--text-primary': '#e6e8ec',
-    '--accent': '#6f8cff', '--grid-default': '#31343a',
+    '--bg-editor': '#191e23', '--bg-card': '#20272d', '--text-primary': '#e6e8ec',
+    '--accent': '#6f8cff', '--grid-default': '#26323d',
   },
   'black-crystal': {
-    '--bg-editor': '#030303', '--bg-card': '#121212', '--text-primary': '#f2f2f2',
-    '--accent': '#2fd9b5', '--grid-default': '#262626',
+    '--bg-editor': '#191f1d', '--bg-card': '#202826', '--text-primary': '#f2f2f2',
+    '--accent': '#2fd9b5', '--grid-default': '#263431',
   },
   'deep-night': {
-    '--bg-editor': '#0c1219', '--bg-card': '#1c2838', '--text-primary': '#e8edf5',
-    '--accent': '#f0559b', '--grid-default': '#222e3e',
+    '--bg-editor': '#151e28', '--bg-card': '#1b2734', '--text-primary': '#e8edf5',
+    '--accent': '#f0559b', '--grid-default': '#1b3249',
   },
   'candle-night': {
-    '--bg-editor': '#17120d', '--bg-card': '#2e241b', '--text-primary': '#f0e8dc',
-    '--accent': '#f2883c', '--grid-default': '#352c23',
+    '--bg-editor': '#251a17', '--bg-card': '#30221d', '--text-primary': '#f0e8dc',
+    '--accent': '#f2883c', '--grid-default': '#422920',
   },
 };
 

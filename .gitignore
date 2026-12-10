@@ -26,3 +26,6 @@ target/
 
 # 前端回归闸的中间产物（npm test 每次重新生成）
 tests/.out/
+
+# QA 脚本的截图与对比图（tests/qa-*.mjs 每次重新生成）
+tests/artifacts/

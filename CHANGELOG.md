@@ -4,6 +4,33 @@
 
 ## 未发布
 
+### 十套主题重排配色：除默认套外九套按本项目设计语言统一
+
+九套皮肤的背景/强调色原本整块照搬外部设计系统 `tokens.css`（styles.css 里注明了「只读，原值照搬不改」），
+那套体系是「中性灰底 + 单强调色」的工具型配色，和默认套手调的「暖纸底 + 粉强调」不是同一个来源，于是：
+
+- **`--bg-active` 契约断裂**：默认套是 `--accent-soft: var(--bg-active)` 的别名，值是粉调 `#fce7ee`；
+  另外九套把 `--bg-active` 写成中性灰/米、`--accent-soft` 另写一个近似值。全 CSS 有 12 处直接吃
+  `var(--bg-active)`（目录选中行、大纲选中项、列表选中态…），所以除默认套外「选中态」等于没有颜色。
+- **强调色大面积发灰**：宣纸套 `--accent: #2b2622` 是近黑（彩度 9），青瓷 `#8a5a3a`、暖笺 `#23456b` 也偏闷；
+  而默认套是 `#e0567c`（彩度 138）。
+- **深色四套没有层深**：侧栏/编辑区/卡片三层只差 0.3–0.8 个 OKLCH L，看起来是一块平面。
+
+重排只动 15 个槽（bg-base/bg-panel/bg-editor/bg-card/bg-hover/bg-active/border/border-strong/
+accent/accent-hover/accent-text/accent-border/grid-default/bg-soft/on-accent），每套的文字色、语义色、
+标签/大纲/差异块等固定槽保持原值：
+
+- **中性面 = 各套自己的纸相淡色**（瓷白冷蓝、宣纸暖黄、青瓷淡绿、霜晓浅蓝、暖笺米黄；
+  深色四套同理），不再是无彩中性灰；
+- **激活面 / 选中淡底统一成强调色的淡版**，并把九套的 `--accent-soft` 也改成 `var(--bg-active)`
+  ——与默认套同一条契约；
+- **强调色回到「鲜明」这一档**（HSB 饱和 ≥50%、对编辑区对比 ≥4.5）：宣纸由浓墨改朱砂 `#b03a2e`，
+  青瓷陶棕提到 `#9a5326`，暖笺藏蓝提到 `#1f4b78`；
+- **浅深各一条明度阶梯**（浅 1.2–1.6 个 L 一层、深 2.5–3.6 个 L 一层），深色套终于能看出「卡片浮在编辑区上」。
+
+同步：`theme.ts` 的 swatch 四槽与 `GRID_DEFAULT_COLOR`、`tests/qa-themes-170.mjs` 的 EXPECT 表；
+主题一致性核验（`tests/check-theme-consistency.mjs`）与逐套截图比对均通过。默认套一色未改。
+
 ### 修复：建作品失败会留下看不见的半成品目录
 
 `create_with` 是两段式：先写到 `.{id}.creating`（里面有 database/、project.db、project.json），

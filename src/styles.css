@@ -135,22 +135,22 @@
 
 /* 瓷白 · 冷白通用 · 钴蓝 · light */
 :root[data-theme="porcelain"] {
-  --bg-base: #ffffff;
-  --bg-panel: #f5f6f8;
-  --bg-editor: #fbfcfd;
+  --bg-base: #e5f0f3;
+  --bg-panel: #eaf5f8;
+  --bg-editor: #f1f8fa;
   --bg-card: #ffffff;
-  --bg-hover: #eceef2;
-  --bg-active: #e0e3e9;
+  --bg-hover: #daebef;
+  --bg-active: #e4ebfb;
   --text-primary: #1b1f26;
   --text-secondary: #4a5261;
   --text-muted: #7c8494;
   --text-inverse: #ffffff;
-  --border: #e3e5ea;
-  --border-strong: #8b8e97;
+  --border: #cde3e8;
+  --border-strong: #9ebec6;
   --accent: #1d4ed8;
-  --accent-hover: #1a43b8;
-  --accent-text: #1d4ed8;
-  --accent-border: #1d4ed8;
+  --accent-hover: #1739b0;
+  --accent-text: #1b45c4;
+  --accent-border: #8bacf3;
   --success: #0f9d47;
   --danger: #e5484d;
   --warning: #c9760a;
@@ -166,34 +166,34 @@
   --setting-soft: #f3effe;
   --setting-border: #cab6f6;
   --setting: #7c3aed;
-  --grid-default: #d8dbe0;
+  --grid-default: #c7e1e7;
   /* 缺失槽手调 */
   --on-accent: #ffffff;
   --on-warning: #ffffff;
-  --accent-soft: #e4ebfc;
-  --bg-soft: rgba(27, 31, 38, 0.04);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(32, 49, 53, 0.05);
   --danger-text: #c62a2f;
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%231b1f26' fill-opacity='.14'/%3E%3C/svg%3E");
 }
 
 /* 宣纸 · 国风宣纸 · 浓墨 · light */
 :root[data-theme="xuan-paper"] {
-  --bg-base: #f7f3ec;
-  --bg-panel: #ede6d9;
-  --bg-editor: #fbf8f1;
-  --bg-card: #fffcf6;
-  --bg-hover: #e3dac9;
-  --bg-active: #d6c9b2;
+  --bg-base: #f5ece3;
+  --bg-panel: #faf1e8;
+  --bg-editor: #fcf6ef;
+  --bg-card: #ffffff;
+  --bg-hover: #f3e5d5;
+  --bg-active: #fae6e3;
   --text-primary: #262019;
   --text-secondary: #574a3a;
   --text-muted: #8a7b66;
   --text-inverse: #fff8ee;
-  --border: #ddd3c0;
-  --border-strong: #90826c;
-  --accent: #2b2622;
-  --accent-hover: #1a1613;
-  --accent-text: #2b2622;
-  --accent-border: #2b2622;
+  --border: #ecdbc8;
+  --border-strong: #ccb397;
+  --accent: #b03a2e;
+  --accent-hover: #8f2c22;
+  --accent-text: #9a2f24;
+  --accent-border: #e4a49a;
   --success: #2b7a4b;
   --danger: #b3261e;
   --warning: #a86a12;
@@ -209,34 +209,34 @@
   --setting-soft: #e9eef0;
   --setting-border: #afc0c8;
   --setting: #35617a;
-  --grid-default: #e0d6c4;
+  --grid-default: #ecd8c1;
   /* 缺失槽手调 */
-  --on-accent: #fff8ee;
+  --on-accent: #ffffff;
   --on-warning: #fff8ee;
-  --accent-soft: #e7e0d4;
-  --bg-soft: rgba(38, 32, 25, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(56, 43, 28, 0.05);
   --danger-text: #96211a;
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%23262019' fill-opacity='.16'/%3E%3C/svg%3E");
 }
 
 /* 青瓷 · 护眼低饱和 · 陶棕 · light */
 :root[data-theme="celadon"] {
-  --bg-base: #f1f5f1;
-  --bg-panel: #e3ece3;
-  --bg-editor: #f7faf7;
-  --bg-card: #fbfdfb;
-  --bg-hover: #d5e3d5;
-  --bg-active: #c2d6c2;
+  --bg-base: #e8f1e9;
+  --bg-panel: #edf6ee;
+  --bg-editor: #f3f9f3;
+  --bg-card: #ffffff;
+  --bg-hover: #deecdf;
+  --bg-active: #f8e7de;
   --text-primary: #1b2a1c;
   --text-secondary: #465c48;
   --text-muted: #768b78;
   --text-inverse: #fff8f2;
-  --border: #d2e0d2;
-  --border-strong: #7a8a7a;
-  --accent: #8a5a3a;
-  --accent-hover: #6f472d;
-  --accent-text: #8a5a3a;
-  --accent-border: #8a5a3a;
+  --border: #d2e3d4;
+  --border-strong: #a6bfa9;
+  --accent: #9a5326;
+  --accent-hover: #7d3f1a;
+  --accent-text: #8a4519;
+  --accent-border: #d5ad98;
   --success: #1f8a4c;
   --danger: #cf2f2f;
   --warning: #9a7b00;
@@ -252,34 +252,34 @@
   --setting-soft: #e6edf3;
   --setting-border: #aebed0;
   --setting: #3f5a9c;
-  --grid-default: #cfdbcf;
+  --grid-default: #cde2cf;
   /* 缺失槽手调 */
-  --on-accent: #fff8f2;
+  --on-accent: #ffffff;
   --on-warning: #fff8f2;
-  --accent-soft: #ecdfd4;
-  --bg-soft: rgba(27, 42, 28, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(36, 50, 38, 0.05);
   --danger-text: #b3261e;
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%231b2a1c' fill-opacity='.15'/%3E%3C/svg%3E");
 }
 
 /* 霜晓 · 清爽浅蓝 · 紫 · light */
 :root[data-theme="frost-dawn"] {
-  --bg-base: #f3f8fd;
-  --bg-panel: #e4eefb;
-  --bg-editor: #f8fbfe;
+  --bg-base: #e5f0f4;
+  --bg-panel: #eaf5f9;
+  --bg-editor: #f1f8fb;
   --bg-card: #ffffff;
-  --bg-hover: #d6e6f8;
-  --bg-active: #c2d9f3;
+  --bg-hover: #d9ebf2;
+  --bg-active: #eae9f9;
   --text-primary: #17212e;
   --text-secondary: #45566b;
   --text-muted: #788a9d;
   --text-inverse: #ffffff;
-  --border: #d2e2f4;
-  --border-strong: #768aa2;
+  --border: #cde2eb;
+  --border-strong: #9ebdca;
   --accent: #6d4ad6;
-  --accent-hover: #5937bd;
-  --accent-text: #6d4ad6;
-  --accent-border: #6d4ad6;
+  --accent-hover: #5637b8;
+  --accent-text: #5c3cc4;
+  --accent-border: #b7aff7;
   --success: #17914f;
   --danger: #d93030;
   --warning: #b9780c;
@@ -295,34 +295,34 @@
   --setting-soft: #e6f0fa;
   --setting-border: #a7c1da;
   --setting: #2a5f9e;
-  --grid-default: #cedbea;
+  --grid-default: #c7e0eb;
   /* 缺失槽手调 */
   --on-accent: #ffffff;
   --on-warning: #ffffff;
-  --accent-soft: #e9e2fa;
-  --bg-soft: rgba(23, 33, 46, 0.04);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(31, 49, 56, 0.05);
   --danger-text: #b92a2a;
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%2317212e' fill-opacity='.14'/%3E%3C/svg%3E");
 }
 
 /* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
 :root[data-theme="warm-note"] {
-  --bg-base: #faf1dc;
-  --bg-panel: #f4e7c8;
-  --bg-editor: #fff7e0;
-  --bg-card: #fffaea;
-  --bg-hover: #ecdcb6;
-  --bg-active: #deca96;
+  --bg-base: #f9ebe0;
+  --bg-panel: #fff0e4;
+  --bg-editor: #fff5ed;
+  --bg-card: #ffffff;
+  --bg-hover: #fae2d0;
+  --bg-active: #e1edfa;
   --text-primary: #2c2417;
   --text-secondary: #5c4f39;
   --text-muted: #948367;
   --text-inverse: #fff7e9;
-  --border: #e3d2ac;
-  --border-strong: #948262;
-  --accent: #23456b;
-  --accent-hover: #1a3554;
-  --accent-text: #23456b;
-  --accent-border: #23456b;
+  --border: #f5d8c2;
+  --border-strong: #d8ae8d;
+  --accent: #1f4b78;
+  --accent-hover: #163a60;
+  --accent-text: #1a4269;
+  --accent-border: #8096af;
   --success: #307048;
   --danger: #9f2b2b;
   --warning: #ad6420;
@@ -338,34 +338,34 @@
   --setting-soft: #f2e7d8;
   --setting-border: #cdb598;
   --setting: #8c5b35;
-  --grid-default: #e6d5b1;
+  --grid-default: #f6d4b9;
   /* 缺失槽手调 */
-  --on-accent: #fff7e9;
+  --on-accent: #ffffff;
   --on-warning: #fff7e9;
-  --accent-soft: #dfe4ea;
-  --bg-soft: rgba(44, 36, 23, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(62, 40, 22, 0.05);
   --danger-text: #962626;
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%232c2417' fill-opacity='.16'/%3E%3C/svg%3E");
 }
 
 /* 石墨 · 冷灰 IDE · 蓝紫 · dark */
 :root[data-theme="graphite"] {
-  --bg-base: #1e2024;
-  --bg-panel: #25272c;
-  --bg-editor: #1b1d20;
-  --bg-card: #2d2f35;
-  --bg-hover: #363940;
-  --bg-active: #43464e;
+  --bg-base: #0c1014;
+  --bg-panel: #13181c;
+  --bg-editor: #191e23;
+  --bg-card: #20272d;
+  --bg-hover: #252c34;
+  --bg-active: #2f3545;
   --text-primary: #e6e8ec;
   --text-secondary: #b7bbc4;
   --text-muted: #8b909b;
   --text-inverse: #0d1117;
-  --border: #3a3d44;
-  --border-strong: #6c7079;
+  --border: #262f39;
+  --border-strong: #425162;
   --accent: #6f8cff;
-  --accent-hover: #5a78f0;
-  --accent-text: #93a8ff;
-  --accent-border: #6f8cff;
+  --accent-hover: #5a76e8;
+  --accent-text: #8aa2ff;
+  --accent-border: #6b7bb2;
   --success: #4cc38a;
   --danger: #f25c5c;
   --warning: #e0a23c;
@@ -381,12 +381,12 @@
   --setting-soft: #2a2a45;
   --setting-border: #5a4a9e;
   --setting: #a78bfa;
-  --grid-default: #31343a;
+  --grid-default: #26323d;
   /* 缺失槽手调（深色：状态色不做正文文字，用 soft-text 提亮版） */
-  --on-accent: #0d1117;
+  --on-accent: #141210;
   --on-warning: #1e2024;
-  --accent-soft: #2c3450;
-  --bg-soft: rgba(255, 255, 255, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(211, 224, 236, 0.06);
   --danger-text: #ffa1a1;
   --hl-auto-soft: #534a26;
   --body-color-default: #e6e8ec;
@@ -412,22 +412,22 @@
 
 /* 玄晶 · OLED 纯黑 · 薄荷青 · dark */
 :root[data-theme="black-crystal"] {
-  --bg-base: #000000;
-  --bg-panel: #0a0a0a;
-  --bg-editor: #030303;
-  --bg-card: #121212;
-  --bg-hover: #1c1c1c;
-  --bg-active: #2c2c2c;
+  --bg-base: #0c110f;
+  --bg-panel: #131817;
+  --bg-editor: #191f1d;
+  --bg-card: #202826;
+  --bg-hover: #252e2b;
+  --bg-active: #253b34;
   --text-primary: #f2f2f2;
   --text-secondary: #bcbcbc;
   --text-muted: #858585;
   --text-inverse: #000000;
-  --border: #232323;
-  --border-strong: #5d5d5d;
+  --border: #25312e;
+  --border-strong: #425450;
   --accent: #2fd9b5;
-  --accent-hover: #22b898;
-  --accent-text: #5fe6c8;
-  --accent-border: #2fd9b5;
+  --accent-hover: #20bd9c;
+  --accent-text: #4fe6c6;
+  --accent-border: #72b29f;
   --success: #6fdc7a;
   --danger: #ff5f5f;
   --warning: #f2b33d;
@@ -443,12 +443,12 @@
   --setting-soft: #262038;
   --setting-border: #5c4a9e;
   --setting: #b48cff;
-  --grid-default: #262626;
+  --grid-default: #263431;
   /* 缺失槽手调（纯黑底：淡底槽透明度略提，保证看得见） */
-  --on-accent: #000000;
+  --on-accent: #141210;
   --on-warning: #000000;
-  --accent-soft: #0f332c;
-  --bg-soft: rgba(255, 255, 255, 0.07);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(211, 226, 222, 0.06);
   --danger-text: #ffa3a3;
   --hl-auto-soft: #4a4220;
   --body-color-default: #f2f2f2;
@@ -474,22 +474,22 @@
 
 /* 溟夜 · 深蓝夜 · 玫粉 · dark（1.6.x 旧深色数据的迁移目标） */
 :root[data-theme="deep-night"] {
-  --bg-base: #0f1620;
-  --bg-panel: #16202d;
-  --bg-editor: #0c1219;
-  --bg-card: #1c2838;
-  --bg-hover: #243347;
-  --bg-active: #2f4159;
+  --bg-base: #081018;
+  --bg-panel: #101820;
+  --bg-editor: #151e28;
+  --bg-card: #1b2734;
+  --bg-hover: #1e2d3c;
+  --bg-active: #422f36;
   --text-primary: #e8edf5;
   --text-secondary: #b3bfd0;
   --text-muted: #8593a6;
   --text-inverse: #0a0f18;
-  --border: #2a3849;
-  --border-strong: #586b82;
+  --border: #1d2f42;
+  --border-strong: #345271;
   --accent: #f0559b;
-  --accent-hover: #e04a8c;
-  --accent-text: #ff7fb4;
-  --accent-border: #f0559b;
+  --accent-hover: #d63f83;
+  --accent-text: #ff7ab4;
+  --accent-border: #ae6581;
   --success: #4fc98a;
   --danger: #e5484d;
   --warning: #e0a23c;
@@ -505,12 +505,12 @@
   --setting-soft: #12283a;
   --setting-border: #2a6a8c;
   --setting: #38b6d9;
-  --grid-default: #222e3e;
+  --grid-default: #1b3249;
   /* 缺失槽手调 */
-  --on-accent: #0a0f18;
+  --on-accent: #141210;
   --on-warning: #0f1620;
-  --accent-soft: #3c2033;
-  --bg-soft: rgba(232, 237, 245, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(202, 225, 250, 0.06);
   --danger-text: #ff9d9d;
   --hl-auto-soft: #4d4426;
   --body-color-default: #e8edf5;
@@ -536,22 +536,22 @@
 
 /* 烛夜 · 暖夜烛火 · 橙 · dark */
 :root[data-theme="candle-night"] {
-  --bg-base: #1c1611;
-  --bg-panel: #241c15;
-  --bg-editor: #17120d;
-  --bg-card: #2e241b;
-  --bg-hover: #3a2e22;
-  --bg-active: #4a3b2c;
+  --bg-base: #160d0a;
+  --bg-panel: #1e1511;
+  --bg-editor: #251a17;
+  --bg-card: #30221d;
+  --bg-hover: #372721;
+  --bg-active: #423127;
   --text-primary: #f0e8dc;
   --text-secondary: #c4b7a4;
   --text-muted: #978a76;
   --text-inverse: #1a1208;
-  --border: #3d3126;
-  --border-strong: #7d6a52;
+  --border: #3d2821;
+  --border-strong: #68463a;
   --accent: #f2883c;
-  --accent-hover: #d97428;
-  --accent-text: #ffab66;
-  --accent-border: #f2883c;
+  --accent-hover: #d86f26;
+  --accent-text: #ffa463;
+  --accent-border: #b58262;
   --success: #5fc98a;
   --danger: #f0584a;
   --warning: #d9c74a;
@@ -567,12 +567,12 @@
   --setting-soft: #2a2238;
   --setting-border: #5a4a8a;
   --setting: #b08cff;
-  --grid-default: #352c23;
+  --grid-default: #422920;
   /* 缺失槽手调 */
-  --on-accent: #1a1208;
+  --on-accent: #141210;
   --on-warning: #1c1611;
-  --accent-soft: #43290f;
-  --bg-soft: rgba(240, 232, 220, 0.05);
+  --accent-soft: var(--bg-active);
+  --bg-soft: rgba(243, 215, 205, 0.06);
   --danger-text: #ff9d90;
   --hl-auto-soft: #4d4422;
   --body-color-default: #f0e8dc;
