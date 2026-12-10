@@ -144,8 +144,16 @@ pub fn parse_xmind(bytes: &[u8]) -> Result<Parsed> {
         .filter_map(|name| name.ok())
         .map(|name| name.into_owned())
         .collect();
-    let json_entry = names.iter().find(|name| base_name(name).eq_ignore_ascii_case("content.json"));
-    let xml_entry = names.iter().find(|name| base_name(name).eq_ignore_ascii_case("content.xml"));
+    // 先认压缩包根目录下的那一个：包内还可能有 `Thumbnails/content.json` 这类同名条目，
+    // 「按条目顺序取第一个匹配」会读到缩略图目录里的东西，整棵树解析失败。
+    let pick = |wanted: &str| -> Option<&String> {
+        names
+            .iter()
+            .find(|name| name.as_str().eq_ignore_ascii_case(wanted))
+            .or_else(|| names.iter().find(|name| base_name(name).eq_ignore_ascii_case(wanted)))
+    };
+    let json_entry = pick("content.json");
+    let xml_entry = pick("content.xml");
 
     if let Some(entry) = json_entry {
         let raw = read_entry(&mut archive, entry)?;
@@ -666,7 +674,43 @@ fn read_entry(archive: &mut ZipArchive<Cursor<&[u8]>>, name: &str) -> Result<Vec
     Ok(raw)
 }
 
-/// 按 BOM / UTF-8 / GB18030 猜编码解码（与文稿导入同一套判断，独立实现避免互相牵连）
+/// 无 BOM 的 UTF-16 嗅探。
+///
+/// 一些 Windows 上的脑图工具（MindManager、部分幕布导出）存 UTF-16 却不写 BOM，
+/// 而 GB18030 是「任意字节都能解」的超集编码——直接兜底会把整棵树的节点文字解成乱码，
+/// 而且不报错（用户只会看到满屏方块，无从判断是我们读错了还是他的文件坏了）。
+/// 判据：文本里不该出现 0x00，出现了就是双字节编码；0x00 落在奇数位是 LE，偶数位是 BE。
+/// 只抽前 1 KB（XML 声明与根标签必然是 ASCII，足够判）。
+fn sniff_utf16(bytes: &[u8]) -> Option<&'static encoding_rs::Encoding> {
+    let sample = &bytes[..bytes.len().min(1024)];
+    if sample.len() < 16 {
+        return None;
+    }
+    let (mut even, mut odd) = (0usize, 0usize);
+    for (i, b) in sample.iter().enumerate() {
+        if *b == 0 {
+            if i % 2 == 0 {
+                even += 1;
+            } else {
+                odd += 1;
+            }
+        }
+    }
+    // 0x00 不足 5%：不是 UTF-16（GB18030 / UTF-8 文本里一个都不会有）
+    if (even + odd) * 20 < sample.len() {
+        return None;
+    }
+    if odd >= even * 2 {
+        Some(encoding_rs::UTF_16LE)
+    } else if even >= odd * 2 {
+        Some(encoding_rs::UTF_16BE)
+    } else {
+        None
+    }
+}
+
+/// 按 BOM / 无 BOM UTF-16 / UTF-8 / GB18030 猜编码解码
+/// （与文稿导入同一套判断，独立实现避免互相牵连）
 fn decode(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         return String::from_utf8_lossy(rest).into_owned();
@@ -676,6 +720,9 @@ fn decode(bytes: &[u8]) -> String {
     }
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         return encoding_rs::UTF_16BE.decode(rest).0.into_owned();
+    }
+    if let Some(encoding) = sniff_utf16(bytes) {
+        return encoding.decode(bytes).0.into_owned();
     }
     match std::str::from_utf8(bytes) {
         Ok(text) => text.to_owned(),
@@ -1093,16 +1140,80 @@ mod tests {
 
     /// 现场打一个只含单条目的 zip（测试用，不落盘成 fixture）
     fn zip_of(name: &str, body: &[u8]) -> Vec<u8> {
+        zip_of_entries(&[(name, body)])
+    }
+
+    /// 现场打一个多条目 zip（顺序即写入顺序，用于验证「先认根目录那一个」）
+    fn zip_of_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {
         use std::io::Write;
         let mut buffer = Cursor::new(Vec::new());
         {
             let mut writer = zip::ZipWriter::new(&mut buffer);
             let options = zip::write::SimpleFileOptions::default()
                 .compression_method(zip::CompressionMethod::Deflated);
-            writer.start_file(name, options).unwrap();
-            writer.write_all(body).unwrap();
+            for (name, body) in entries {
+                writer.start_file(*name, options).unwrap();
+                writer.write_all(body).unwrap();
+            }
             writer.finish().unwrap();
         }
         buffer.into_inner()
+    }
+
+    // ───────────── 编码与条目选择（1.8.0 补：无 BOM UTF-16 / 缩略图同名条目） ─────────────
+
+    fn utf16_bytes(text: &str, little_endian: bool) -> Vec<u8> {
+        let mut out = Vec::new();
+        for unit in text.encode_utf16() {
+            if little_endian {
+                out.extend_from_slice(&unit.to_le_bytes());
+            } else {
+                out.extend_from_slice(&unit.to_be_bytes());
+            }
+        }
+        out
+    }
+
+    /// 无 BOM 的 UTF-16 不能掉进 GB18030 兜底：那会把整棵树的文字解成乱码，而且不报错。
+    #[test]
+    fn utf16_without_bom_is_decoded() {
+        let text = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><map><node TEXT=\"雾港\"/></map>";
+        assert_eq!(decode(&utf16_bytes(text, true)), text);
+        assert_eq!(decode(&utf16_bytes(text, false)), text);
+        // 真正的 UTF-16 脑图文件要能被完整解析，不只是 decode 对
+        let le = utf16_bytes(
+            "<?xml version=\"1.0\"?><map version=\"1.0\"><node TEXT=\"雾港\"><node TEXT=\"第一卷\"/></node></map>",
+            true,
+        );
+        let path = temp_path("utf16-no-bom.mm");
+        fs::write(&path, &le).unwrap();
+        let parsed = parse_file(&path).unwrap();
+        assert_eq!(parsed.format, "freemind");
+        assert_eq!(preorder(&parsed.root), vec!["雾港", "第一卷"]);
+    }
+
+    /// 加了嗅探之后，GB18030 与 UTF-8 的老路子必须一模一样
+    #[test]
+    fn legacy_encodings_still_decode() {
+        let gb = encoding_rs::GB18030.encode("雾港的灯").0.into_owned();
+        assert_eq!(decode(&gb), "雾港的灯");
+        assert_eq!(decode("雾港的灯".as_bytes()), "雾港的灯");
+        // 带 BOM 的 UTF-16 仍走 BOM 分支（BOM 不留在正文里）
+        let mut bom = vec![0xFF, 0xFE];
+        bom.extend_from_slice(&utf16_bytes("雾港", true));
+        assert_eq!(decode(&bom), "雾港");
+    }
+
+    /// 包内 Thumbnails/content.json 排在前面时，不许抢走真正的根 content.json
+    #[test]
+    fn thumbnail_entry_does_not_shadow_the_real_content() {
+        let zip = zip_of_entries(&[
+            ("Thumbnails/thumbnail.png", b"not-a-png"),
+            ("Thumbnails/content.json", b"{\"broken\": true}"),
+            ("content.json", r#"[{"rootTopic":{"title":"雾港"}}]"#.as_bytes()),
+        ]);
+        let parsed = parse_xmind(&zip).unwrap();
+        assert_eq!(parsed.format, "xmind");
+        assert_eq!(preorder(&parsed.root), vec!["雾港"]);
     }
 }
