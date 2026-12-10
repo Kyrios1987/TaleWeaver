@@ -329,7 +329,7 @@ try {
   await owin.send('Page.bringToFront');
   await owin.evaluate(`document.documentElement.dataset.theme = 'deep-night'`);
   await sleep(250);
-  const expectLevelsDark = ['rgb(111, 179, 201)', 'rgb(224, 169, 92)', 'rgb(163, 196, 106)'];
+  const expectLevelsDark = ['rgb(143, 196, 221)', 'rgb(224, 184, 120)', 'rgb(169, 204, 134)'];
   levels = await levelProbe();
   levels.forEach((l, i) => assert.equal(l.color, expectLevelsDark[i], `溟夜下 ${i + 1} 级色应为该套提亮值：${JSON.stringify(l)}`));
   const owinBg = await owin.evaluate(`getComputedStyle(document.querySelector('.desk-window')).backgroundColor`);

@@ -6,6 +6,7 @@
 import { useRef, useState } from "react";
 import { allFontOptions, cssColor, TYPOGRAPHY_LIMITS, type Typography } from "../theme";
 import { importUserFont, removeUserFont, useUserFonts } from "../userFonts";
+import ColorField from "./ColorField";
 import { useConfirm } from "./panels/PanelKit";
 
 interface Props {
@@ -108,15 +109,12 @@ export default function FontPanel({ value, onChange, onClose }: Props) {
         {/* 文字颜色 + 加粗 */}
         <div className="tw-row">
           <span className="tw-row-label">文字颜色</span>
-          <label className="tw-color">
-            <span className="tw-color-chip" style={{ background: value.fontColor || "var(--text-primary)" }} />
-            <input
-              type="color"
-              value={value.fontColor || cssColor("--body-color-default", "#2a2620")}
-              onChange={(e) => patch({ fontColor: e.target.value })}
-            />
-            <span className="tw-color-text">{value.fontColor || "跟随主题"}</span>
-          </label>
+          <ColorField
+            label="文字颜色"
+            value={value.fontColor || cssColor("--body-color-default", "#2a2620")}
+            text={value.fontColor || "跟随主题"}
+            onChange={(hex) => patch({ fontColor: hex })}
+          />
           {value.fontColor && (
             <button className="tw-link" onClick={() => patch({ fontColor: "" })}>
               恢复默认

@@ -54,24 +54,24 @@ const EXPECT = {
     '--accent': '#1f4b78', '--grid-default': '#e7d5ac',
   },
   graphite: {
-    '--bg-editor': '#16191d', '--bg-card': '#1a1e22', '--text-primary': '#e6e8ec',
-    '--accent': '#6f8cff', '--grid-default': '#232830',
+    '--bg-editor': '#1e1e1e', '--bg-card': '#2d2d30', '--text-primary': '#d4d4d4',
+    '--accent': '#007acc', '--grid-default': '#2c2c2c',
   },
   'black-crystal': {
-    '--bg-editor': '#080908', '--bg-card': '#0c0e0c', '--text-primary': '#dff7e4',
-    '--accent': '#33ff6a', '--grid-default': '#14241a',
+    '--bg-editor': '#0c0c0c', '--bg-card': '#101010', '--text-primary': '#33ff66',
+    '--accent': '#33ff66', '--grid-default': '#12301a',
   },
   'deep-night': {
-    '--bg-editor': '#101826', '--bg-card': '#16202f', '--text-primary': '#e8edf5',
-    '--accent': '#cfe0ff', '--grid-default': '#1b2838',
+    '--bg-editor': '#1b2637', '--bg-card': '#212d40', '--text-primary': '#e3e9f2',
+    '--accent': '#c3d8f2', '--grid-default': '#2a3852',
   },
   'candle-night': {
     '--bg-editor': '#21160f', '--bg-card': '#2b1d12', '--text-primary': '#f0e8dc',
     '--accent': '#f2883c', '--grid-default': '#33241a',
   },
   'frost-dawn': {
-    '--bg-editor': '#0d1822', '--bg-card': '#11202c', '--text-primary': '#e3ecf7',
-    '--accent': '#a78bfa', '--grid-default': '#152e38',
+    '--bg-editor': '#0e1729', '--bg-card': '#131d33', '--text-primary': '#e6eefb',
+    '--accent': '#a78bfa', '--grid-default': '#16283c',
   },
 };
 

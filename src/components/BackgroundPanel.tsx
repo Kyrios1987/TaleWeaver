@@ -11,6 +11,7 @@ import {
   type GridLineStyle,
   type ThemeId,
 } from "../theme";
+import ColorField from "./ColorField";
 
 interface Props {
   onClose: () => void;
@@ -92,15 +93,12 @@ export default function BackgroundPanel({ onClose }: Props) {
         {/* 网格线颜色 DIY（对蓝本的增强：蓝本不支持调色） */}
         <div className="tw-row">
           <span className="tw-row-label">网格线颜色</span>
-          <label className="tw-color">
-            <span className="tw-color-chip" style={{ background: gridColor }} />
-            <input
-              type="color"
-              value={gridColor}
-              onChange={(e) => setAppearance({ gridColor: e.target.value })}
-            />
-            <span className="tw-color-text">{a.gridColor || "默认"}</span>
-          </label>
+          <ColorField
+            label="网格线颜色"
+            value={gridColor}
+            text={a.gridColor || "默认"}
+            onChange={(hex) => setAppearance({ gridColor: hex })}
+          />
           {a.gridColor && (
             <button className="tw-link" onClick={() => setAppearance({ gridColor: "" })}>
               恢复默认

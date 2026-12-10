@@ -54,6 +54,7 @@ import {
   type ShortcutAction,
 } from "../shortcuts";
 import LibraryLocationModal from "./LibraryLocationModal";
+import ColorField from "./ColorField";
 import { useConfirm } from "./panels/PanelKit";
 import type { AiConfigStatus } from "../types";
 import { api, invalidateAiConfig } from "../api/client";
@@ -556,20 +557,12 @@ export default function SettingsModal({
                   </div>
                   <div className="tw-row">
                     <span className="tw-row-label">颜色</span>
-                    <label className="tw-color">
-                      <span
-                        className="tw-color-chip"
-                        style={{
-                          background: appearance.gridColor || gridDefaultColor(appearance.themeId),
-                        }}
-                      />
-                      <input
-                        type="color"
-                        value={appearance.gridColor || gridDefaultColor(appearance.themeId)}
-                        onChange={(e) => setAppearance({ gridColor: e.target.value })}
-                      />
-                      <span className="tw-color-text">{appearance.gridColor || "默认"}</span>
-                    </label>
+                    <ColorField
+                      label="网格线颜色"
+                      value={appearance.gridColor || gridDefaultColor(appearance.themeId)}
+                      text={appearance.gridColor || "默认"}
+                      onChange={(hex) => setAppearance({ gridColor: hex })}
+                    />
                     {appearance.gridColor && (
                       <button className="tw-link" onClick={() => setAppearance({ gridColor: "" })}>
                         恢复默认
@@ -690,18 +683,12 @@ export default function SettingsModal({
                       </div>
                       <div className="tw-row">
                         <span className="tw-row-label">文字颜色</span>
-                        <label className="tw-color">
-                          <span
-                            className="tw-color-chip"
-                            style={{ background: typography.fontColor || "var(--text-primary)" }}
-                          />
-                          <input
-                            type="color"
-                            value={typography.fontColor || cssColor("--body-color-default", "#2a2620")}
-                            onChange={(e) => patchTypo({ fontColor: e.target.value })}
-                          />
-                          <span className="tw-color-text">{typography.fontColor || "跟随主题"}</span>
-                        </label>
+                        <ColorField
+                          label="正文文字颜色"
+                          value={typography.fontColor || cssColor("--body-color-default", "#2a2620")}
+                          text={typography.fontColor || "跟随主题"}
+                          onChange={(hex) => patchTypo({ fontColor: hex })}
+                        />
                         {typography.fontColor && (
                           <button className="tw-link" onClick={() => patchTypo({ fontColor: "" })}>
                             恢复默认
