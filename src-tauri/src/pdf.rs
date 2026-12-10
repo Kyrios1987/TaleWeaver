@@ -42,6 +42,28 @@ fn max_units(size: f32) -> f32 {
     usable / (size * PT_TO_MM)
 }
 
+/// 单个字符在排版里的去路：正文折行（wrap_paragraph）与剧本折行（wrap_units）共用同一套口径，
+/// 免得两条导出路径对同一个字符给出不同结果。
+enum Step {
+    /// 直接丢弃（无字形的控制字符、BOM）
+    Skip,
+    /// 硬换行：起新的一行，续行不再带首行缩进
+    Break,
+    /// 正常字形（制表符已换成半角空格）
+    Keep(char),
+}
+
+fn step(ch: char) -> Step {
+    match ch {
+        // docx 导入把 `<w:br/>` 拼成 \n；Word 的软换行是 U+000B。两者都必须是真换行。
+        '\n' | '\u{b}' => Step::Break,
+        '\t' => Step::Keep(' '),
+        // U+000C（分页符）等其余控制字符没有字形，画出来只有方块/丢字
+        c if c.is_control() || c == '\u{feff}' => Step::Skip,
+        c => Step::Keep(c),
+    }
+}
+
 // 正文段落 → 渲染行（含首行缩进 2 字符）
 fn wrap_paragraph(text: &str, size: f32, indent: bool) -> Vec<String> {
     let maxu = max_units(size);
@@ -52,7 +74,20 @@ fn wrap_paragraph(text: &str, size: f32, indent: bool) -> Vec<String> {
     if indent {
         current.push_str("\u{3000}\u{3000}"); // 两个全角空格占位缩进
     }
-    for ch in text.chars() {
+    for raw in text.chars() {
+        let ch = match step(raw) {
+            Step::Skip => continue,
+            Step::Break => {
+                if !current.trim().is_empty() {
+                    lines.push(std::mem::take(&mut current));
+                } else {
+                    current.clear();
+                }
+                current_units = 0.0;
+                continue;
+            }
+            Step::Keep(c) => c,
+        };
         let u = char_units(ch);
         if current_units + u > maxu && !current.trim().is_empty() {
             lines.push(current.clone());
@@ -435,7 +470,20 @@ fn wrap_units(text: &str, size: f32, indent: f32, right_indent: f32) -> Vec<Stri
     let mut lines = Vec::new();
     let mut current = String::new();
     let mut units = 0.0f32;
-    for ch in text.chars() {
+    for raw in text.chars() {
+        let ch = match step(raw) {
+            Step::Skip => continue,
+            Step::Break => {
+                if !current.trim().is_empty() {
+                    lines.push(std::mem::take(&mut current));
+                } else {
+                    current.clear();
+                }
+                units = 0.0;
+                continue;
+            }
+            Step::Keep(c) => c,
+        };
         let u = char_units(ch);
         if units + u > maxu && !current.trim().is_empty() {
             lines.push(current.clone());
@@ -639,6 +687,64 @@ mod typography_gap {
     fn empty_line_off_means_no_gap() {
         let typo = Typography { empty_line: false, ..Typography::default() };
         approx(para_gap_mm(Some(&typo), body_pt(Some(&typo))), 0.0);
+    }
+}
+
+// 回归护栏：正文里的硬换行必须折成新的一行，控制字符不许当字形画进 PDF。
+// （docx 导入把 `<w:br/>` 拼成 \n；Word 的软换行是 U+000B —— 两者以前都会被塞进同一行。）
+#[cfg(test)]
+mod wrap_lines {
+    use super::*;
+
+    #[test]
+    fn hard_breaks_start_a_new_line() {
+        assert_eq!(wrap_paragraph("上一段\n下一行", BODY_SIZE, false), vec!["上一段", "下一行"]);
+        assert_eq!(wrap_paragraph("甲\u{b}乙", BODY_SIZE, false), vec!["甲", "乙"]);
+        assert_eq!(wrap_paragraph("甲\r\n乙", BODY_SIZE, false), vec!["甲", "乙"]);
+        assert_eq!(wrap_paragraph("甲\r乙", BODY_SIZE, false), vec!["甲乙"]);
+    }
+
+    #[test]
+    fn continuation_lines_are_not_indented() {
+        assert_eq!(wrap_paragraph("甲\n乙", BODY_SIZE, true), vec!["\u{3000}\u{3000}甲", "乙"]);
+    }
+
+    #[test]
+    fn control_chars_are_dropped() {
+        assert_eq!(wrap_paragraph("甲\u{1}乙\u{c}丙", BODY_SIZE, false), vec!["甲乙丙"]);
+        assert_eq!(wrap_paragraph("\u{feff}甲", BODY_SIZE, false), vec!["甲"]);
+        // 制表符变成一个半角空格，不把英文词粘起来
+        assert_eq!(wrap_paragraph("a\tb", BODY_SIZE, false), vec!["a b"]);
+    }
+
+    #[test]
+    fn long_paragraph_still_wraps_without_losing_chars() {
+        let source = "甲".repeat(200);
+        let lines = wrap_paragraph(&source, BODY_SIZE, false);
+        assert!(lines.len() > 1, "{}", lines.len());
+        assert_eq!(lines.concat(), source);
+        // 每行都不该超过可容纳宽度（末行除外）
+        let maxu = max_units(BODY_SIZE);
+        for line in &lines {
+            let units: f32 = line.chars().map(char_units).sum();
+            assert!(units <= maxu + 0.001, "{units} > {maxu}");
+        }
+    }
+
+    /// 剧本折行（wrap_units）与正文折行共用同一条口径：换行同样成行、控制字符同样剔除
+    #[test]
+    fn script_wrap_follows_the_same_rule() {
+        assert_eq!(wrap_units("张三\n推门进来", BODY_SIZE, 2.0, 0.0), vec!["张三", "推门进来"]);
+        assert_eq!(wrap_units("甲\u{b}乙", BODY_SIZE, 0.0, 0.0), vec!["甲", "乙"]);
+        assert_eq!(wrap_units("甲\u{1}乙", BODY_SIZE, 0.0, 0.0), vec!["甲乙"]);
+    }
+
+    /// 只有空白 / 全是控制字符的段落不产出空行（避免 PDF 里多出一行空白步进）
+    #[test]
+    fn blank_paragraph_produces_no_line() {
+        assert!(wrap_paragraph("", BODY_SIZE, false).is_empty());
+        assert!(wrap_paragraph("\n\n", BODY_SIZE, false).is_empty());
+        assert!(wrap_paragraph("\u{1}\u{2}", BODY_SIZE, false).is_empty());
     }
 }
 
