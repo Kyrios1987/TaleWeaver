@@ -42,16 +42,18 @@ export interface ThemeSwatch {
  * 纸面装饰层（1.8.0 新增，用户 2026-12-11 提的「底图」需求）。
  *
  * 只作用于编辑区，可整体开关（外观页「纸张装饰」），默认开：
- * - fiber：纸纹肌理（宣纸帘纹 / 纤维竖向排列）
- * - ruled：横线纸（线与正文行对齐，行高字号改了自动跟随）
- * - scan ：扫描线（终端 CRT 观感）
- * - glow ：暖光衰减（烛光从顶部透下来的过渡）
+ * - fiber  ：纸纹肌理（宣纸帘纹 / 纤维竖向排列）
+ * - ruled  ：横线纸（线与正文行对齐，行高字号改了自动跟随）
+ * - crackle：冰裂纹（青瓷釉面的开片，无缝 SVG 瓦片）
+ * - dots   ：网格点（IDE / 画布那种点阵）
+ * - scan   ：扫描线（终端 CRT 观感）
+ * - glow   ：暖光衰减（烛光从顶部透下来的过渡）
  *
  * 为什么放在主题上而不是给用户一个「选图案」的独立功能：这些图案是**主题的一部分定义**
  * （宣纸没有帘纹就不像宣纸），所以和色槽一起写在主题里；用户能做的只是整体开/关。
  * 没有这个字段的主题 = 纸面保持纯净（不织任何图案），不是漏配。
  */
-export type ThemeDecoKind = "fiber" | "ruled" | "scan" | "glow";
+export type ThemeDecoKind = "fiber" | "ruled" | "crackle" | "dots" | "scan" | "glow";
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -85,6 +87,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "celadon", name: "青瓷", desc: "青釉冰裂 · 深青", mode: "light",
     swatch: { paper: "#f4f9f4", card: "#fbfdfb", text: "#1b2a1c", accent: "#2f6b57" },
+    deco: "crackle",
   },
   {
     id: "warm-note", name: "暖笺", desc: "米黄横线 · 荧光笔", mode: "light",
@@ -94,6 +97,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "graphite", name: "石墨", desc: "代码编辑器 · 扁平深灰", mode: "dark",
     swatch: { paper: "#16191d", card: "#1a1e22", text: "#e6e8ec", accent: "#6f8cff" },
+    deco: "dots",
   },
   {
     id: "black-crystal", name: "终端", desc: "黑底荧光绿 · 黑客", mode: "dark",
