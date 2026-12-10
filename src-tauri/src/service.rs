@@ -248,7 +248,9 @@ impl Service {
             // AI 会话（1.8.4）：跟书绑定，落库而不是 localStorage
             ("GET", [id, "ai-chats"]) => store::ai_chats(projects, id),
             ("PUT", [id, "ai-chats", chat]) => store::save_ai_chat(projects, id, chat, body),
-            ("DELETE", [id, "ai-chats", chat]) => store::delete_ai_chat(projects, id, chat),
+            // 1.8.5：改会话标题。用 PATCH 而不是 PUT —— PUT 那条是「整条覆盖消息体」，别混用
+        ("PATCH", [id, "ai-chats", chat]) => store::rename_ai_chat(projects, id, chat, body),
+        ("DELETE", [id, "ai-chats", chat]) => store::delete_ai_chat(projects, id, chat),
             // 写前上下文包（1.8.3）：章节正文 / 上一章结尾 / 章纲 / 总纲 / 命中角色 / 命中设定，
             // 由 Rust 组装；前端只把「编辑器里还没落盘的最新稿」放进 body.text
             ("POST", [id, "documents", doc, "ai-context"]) => {

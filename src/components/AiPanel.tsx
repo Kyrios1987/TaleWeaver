@@ -63,6 +63,29 @@ const PRESETS = [
   },
 ];
 
+/**
+ * 1.8.5：按「这一章在书里的位置」换开头那个预设。
+ *
+ * 四个固定预设解决的是「同一件事怎么说」，但写第一章和写收尾要问的根本不是一回事：
+ * 开篇要问钩子，中段要问阻滞，收尾要问伏笔和落点。判断只靠章在目录里的位置
+ * （首章 / 末章 / 中间），不猜剧情——猜错了给的模版反而误导。
+ */
+type ChapterPhase = "opening" | "middle" | "ending" | "none";
+
+const PHASE_PRESETS: Record<Exclude<ChapterPhase, "none">, { label: string; text: string }> = {
+  opening: {
+    label: "开篇钩子",
+    text: "这是全书第一章。请只判断开头前三段：读者最可能在第几段想继续往下读，哪一句最容易让人划走？给出两个具体的改法，不要泛泛而谈「要更吸引人」。",
+  },
+  middle: {
+    label: "我卡住了",
+    text: "我卡在这一段了。先别给方案：只问我三个问题，帮我确认这一段真正要解决的是什么（人物的选择？信息的揭示？还是气氛）。问完再等我回答。",
+  },
+  ending: {
+    label: "收尾检查",
+    text: "这可能是本书的最后一章（或接近结尾）。请对照总纲检查三件事：主线是否收束、哪些伏笔还悬着、结尾该停在哪个画面上。只列清单，不要代我写。",
+  },
+};
 const FULL_QUESTIONS = [
   "简述主角的成长经历",
   "列举下书中主要反派角色",
@@ -126,6 +149,26 @@ export default function AiPanel({
   const [quote, setQuote] = useState<{ text: string; source: string } | null>(null);
   // 1.8.5：摘要行展开（列出这一问到底带了哪几个人、哪几条设定）
   const [showCtx, setShowCtx] = useState(false);
+  // 1.8.5：历史面板的搜索与重命名（30 条攒下来标题全是「帮我想想这个…」，只能靠搜）
+  const [chatQuery, setChatQuery] = useState("");
+  // 搜索命中标题与全部消息内容：只想找「上次问到灯塔那回」时，标题往往帮不上忙
+  // 1.8.5：这一章在目录里的位置（首章 / 末章 / 中间），决定开头那个预设问什么
+  const chapterPhase: ChapterPhase = (() => {
+    if (!currentDocId) return "none";
+    const idx = documents.findIndex((d) => d.id === currentDocId);
+    if (idx < 0) return "none";
+    if (idx === 0) return "opening";
+    if (idx === documents.length - 1) return "ending";
+    return "middle";
+  })();
+  const visibleChats = (() => {
+    const q = chatQuery.trim().toLowerCase();
+    if (!q) return chats;
+    return chats.filter((c) =>
+      (c.title + " " + c.messages.map((m) => m.content).join(" ")).toLowerCase().includes(q),
+    );
+  })();
+  const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   // 1.5.0 C8：范围与「互联网」是同一件事，只留一个 state，避免两处不同步
   const [scope, setScope] = useState<"full" | "chapter" | "internet">("full");
@@ -230,6 +273,25 @@ export default function AiPanel({
     setShowHistory(false);
   }
 
+  /** 1.8.5：改会话标题。落库失败就只回滚内存里的标题，并留一条提示 */
+  async function commitRename() {
+    const target = renaming;
+    if (!target) return;
+    const title = target.draft.trim().slice(0, 40);
+    if (!title || !projectId) {
+      setRenaming(null);
+      return;
+    }
+    const before = chats;
+    setChats(chats.map((c) => (c.id === target.id ? { ...c, title } : c)));
+    setRenaming(null);
+    try {
+      await api.aiChatRename(projectId, target.id, title);
+    } catch (e) {
+      setChats(before);
+      setTip(`改名失败：${errText(e)}`);
+    }
+  }
   /** 删除一条历史对话；删的是当前会话时一并清空对话区（1.5.0 C7） */
   function deleteChat(id: string) {
     const list = chats.filter((c) => c.id !== id);
@@ -414,13 +476,39 @@ export default function AiPanel({
           <button className="mibi-icon" title="历史对话记录（保留 30 条 / 30 天）" onClick={() => setShowHistory((v) => !v)}>历史 ▾</button>
           {showHistory && (
             <div className="mibi-history">
+              <input
+                className="tw-input mibi-history-search"
+                value={chatQuery}
+                onChange={(e) => setChatQuery(e.target.value)}
+                placeholder="搜标题或对话内容…"
+              />
               {chats.length === 0 && <div className="empty-mini">还没有历史对话</div>}
-              {chats.map((c) => (
+              {chats.length > 0 && visibleChats.length === 0 && <div className="empty-mini">没搜到匹配的对话</div>}
+              {visibleChats.map((c) => (
                 <div key={c.id} className="mibi-history-item">
-                  <button className="mibi-history-open" onClick={() => openChat(c.id)}>
+                  {renaming?.id === c.id ? (
+                    <input
+                      className="tw-input mibi-history-rename"
+                      autoFocus
+                      value={renaming.draft}
+                      onChange={(e) => setRenaming({ id: c.id, draft: e.target.value })}
+                      onBlur={() => void commitRename()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void commitRename();
+                        if (e.key === "Escape") setRenaming(null);
+                      }}
+                    />
+                  ) : (
+                  <button
+                    className="mibi-history-open"
+                    onClick={() => openChat(c.id)}
+                    onDoubleClick={() => setRenaming({ id: c.id, draft: c.title })}
+                    title="双击改标题"
+                  >
                     <span>{c.title}</span>
                     <small>{new Date(c.updatedAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
                   </button>
+                  )}
                   {/* 1.5.0 C7：历史项可直接删除（悬停出现），删掉正在看的那条同时清空当前对话 */}
                   <button
                     className="mibi-history-del"
@@ -480,7 +568,7 @@ export default function AiPanel({
             </div>
             {/* 1.8.4 预置动作：填模版不直接发送，作者仍然决定写多长、写哪段 */}
             <div className="mibi-scope">
-              {PRESETS.map((p) => (
+              {[...(chapterPhase === "none" ? [] : [PHASE_PRESETS[chapterPhase]]), ...PRESETS].map((p) => (
                 <button key={p.label} title={p.text.slice(0, 60)} onClick={() => setInput(p.text)}>{p.label}</button>
               ))}
             </div>

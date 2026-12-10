@@ -7060,6 +7060,9 @@ textarea {
 .mibi-ctxrow-title { color: var(--text); font-size: 11px; font-weight: 600; }
 .mibi-ctxrow-chars { margin-left: auto; color: var(--text-dim); font-size: 10px; }
 .mibi-ctxrow-items { color: var(--text-dim); font-size: 11px; line-height: 1.6; word-break: break-all; }
+/* 1.8.5：历史对话的搜索框与就地重命名 */
+.mibi-history-search { width: 100%; margin: 2px 0 6px; font-size: 11px; }
+.mibi-history-rename { width: 100%; font-size: 11px; }
 .mibi-inputbox { border-top: 1px solid var(--line); padding: 8px 10px 10px; }
 .mibi-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .mibi-tools button { border: 0; background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer; padding: 2px 4px; }

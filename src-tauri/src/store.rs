@@ -2061,6 +2061,32 @@ pub fn delete_ai_chat(projects: &Path, book: &str, id: &str) -> Result<Value> {
     Ok(json!({ "ok": true }))
 }
 
+/// 改会话标题（1.8.5）。
+///
+/// 标题原来是「第一条消息前 20 字」，30 条会话攒下来全是「帮我想想这个……」开头，
+/// 彼此分不清。这里只动 `title`：**不碰 `updated_at`**——重命名不是一次对话活动，
+/// 不该把会话顶到列表最前面，也不能把最旧的那条挤进 30 条上限外被裁掉。
+pub fn rename_ai_chat(projects: &Path, book: &str, id: &str, body: &Value) -> Result<Value> {
+    if !valid_id(book) || !valid_id(id) {
+        return Err(Error::Invalid("会话标识无效"));
+    }
+    let raw = body["title"].as_str().unwrap_or("").trim();
+    // 空标题不接受：列表里出现一条没有名字的会话，比叫「新对话」更难找
+    if raw.is_empty() {
+        return Err(Error::Invalid("标题不能为空"));
+    }
+    let title: String = raw.chars().take(120).collect();
+    let db = library_db(projects)?;
+    let hit = db.execute(
+        "UPDATE ai_chats SET title = ?3 WHERE book_id = ?1 AND id = ?2",
+        params![book, id, title],
+    )?;
+    if hit == 0 {
+        return Err(Error::Missing("这条 AI 会话"));
+    }
+    Ok(json!({ "ok": true, "title": title }))
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4328,10 +4354,39 @@ mod tests {
         assert!(ai_chats(&scratch.0, &book).unwrap().as_array().unwrap().is_empty());
     }
 
+    /// 1.8.5：改标题只动 `title`。三件事要证——
+    /// ① 标题真的换了；② **`updated_at` 不动**（重命名不是对话活动，不该把旧会话顶到最前，
+    /// 更不能把它挤出 30 条上限被裁掉）；③ 空标题与不存在的会话都拒绝。
+    #[test]
+    fn rename_ai_chat_only_touches_title() {
+        let scratch = Scratch::new();
+        let book = new_id();
+        let chat = new_id();
+        save_ai_chat(
+            &scratch.0,
+            &book,
+            &chat,
+            &json!({ "title": "帮我想想这个", "messages": [{ "role": "user", "content": "在吗" }] }),
+        )
+        .unwrap();
+        let first = ai_chats(&scratch.0, &book).unwrap();
+        let stamp = first[0]["updatedAt"].as_i64().unwrap();
+
+        rename_ai_chat(&scratch.0, &book, &chat, &json!({ "title": "雾港灯语 · 巡夜人设定" })).unwrap();
+
+        let after = ai_chats(&scratch.0, &book).unwrap();
+        assert_eq!(after[0]["title"], "雾港灯语 · 巡夜人设定");
+        assert_eq!(after[0]["updatedAt"].as_i64().unwrap(), stamp, "重命名不该动时间戳");
+        // 消息体必须原样保留：改名不是重存
+        assert_eq!(after[0]["messages"][0]["content"], "在吗");
+
+        assert!(rename_ai_chat(&scratch.0, &book, &chat, &json!({ "title": "   " })).is_err());
+        assert!(rename_ai_chat(&scratch.0, &book, &new_id(), &json!({ "title": "不存在" })).is_err());
+    }
+
     /// 会话内容必须是数组：挡掉「把整段文本当 messages 传进来」这类误用
     #[test]
-    fn ai_chat_rejects_malformed_messages() {
-        let scratch = Scratch::new();
+    fn ai_chat_rejects_malformed_messages() {        let scratch = Scratch::new();
         let err = save_ai_chat(&scratch.0, &new_id(), &new_id(), &json!({ "messages": "随便一段话" }))
             .expect_err("messages 不是数组应当被拒");
         assert!(format!("{err:?}").contains("会话内容"), "错误要说清是会话内容的问题：{err:?}");

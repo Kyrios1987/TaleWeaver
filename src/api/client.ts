@@ -239,6 +239,9 @@ export const api = {
 
   // AI 会话（1.8.4）：跟书绑定，落 library.db；以前只在 localStorage 里
   aiChats: (id: string): Promise<AiChatRecord[]> => request("GET", `/projects/${id}/ai-chats`),
+  /** 1.8.5：改会话标题（只动 title，不顶时间戳） */
+  aiChatRename: (id: string, chat: string, title: string): Promise<{ ok: boolean; title: string }> =>
+    request("PATCH", `/projects/${id}/ai-chats/${chat}`, { title }),
   saveAiChat: (
     id: string,
     chat: string,
