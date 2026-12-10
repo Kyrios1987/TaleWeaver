@@ -134,12 +134,12 @@ for (const id of ids) {
   if (!meta[id]) problems.push(`${id}：缺 name/desc/mode 元信息`);
 }
 
-// 浅深分布：5 浅 5 深（default + 4 套浅；graphite/black-crystal/deep-night/candle-night/frost-dawn 深）
+// 浅深分布：6 浅 4 深（1.8.1 起 极夜 下线换成 护眼，深色由 5 减到 4）
 const lights = ids.filter((id) => meta[id]?.mode === 'light');
 const darks = ids.filter((id) => meta[id]?.mode === 'dark');
-assert.equal(lights.length, 5, `浅色应 5 套，实得 ${lights.join(',')}`);
-assert.equal(darks.length, 5, `深色应 5 套，实得 ${darks.join(',')}`);
-assert.deepEqual(darks, ['graphite', 'black-crystal', 'deep-night', 'candle-night', 'frost-dawn'], '深色五套 id 不符');
+assert.equal(lights.length, 6, `浅色应 6 套，实得 ${lights.join(',')}`);
+assert.equal(darks.length, 4, `深色应 4 套，实得 ${darks.join(',')}`);
+assert.deepEqual(darks, ['graphite', 'black-crystal', 'deep-night', 'candle-night'], '深色四套 id 不符');
 // 原深色块必须已删除（旧数据由 theme.ts 迁 deep-night）
 assert.ok(!/^\s*:root\[data-theme="dark"\]/m.test(css), 'styles.css 仍残留 [data-theme="dark"] 块');
 
@@ -154,7 +154,6 @@ const EXPECT_DECO = {
   'graphite': { kind: 'dots', layer: 'paper' },
   'black-crystal': { kind: 'scan', layer: 'paper' },
   'candle-night': { kind: 'glow', layer: 'paper' },
-  'frost-dawn': { kind: 'aurora', layer: 'paper' },
 };
 const decoOf = tsDeco();
 for (const id of ids) {
@@ -179,7 +178,7 @@ if (problems.length) {
   process.exitCode = 1;
 } else {
   console.log(
-    `主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 5 / 深 5；旧 dark 块已删除；` +
-      `纸面装饰 7 套（宣纸帘纹 / 青瓷冰裂 / 暖笺横线 / 石墨网格点 / 终端扫描线 / 烛夜暖光 / 极夜极光带）声明与 CSS 图层一致，其余 3 套纯净`,
+    `主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 6 / 深 4；旧 dark 块已删除；` +
+      `纸面装饰 6 套（宣纸帘纹 / 青瓷冰裂 / 暖笺横线 / 石墨网格点 / 终端扫描线 / 烛夜暖光）声明与 CSS 图层一致，其余 4 套纯净`,
   );
 }

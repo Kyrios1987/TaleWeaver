@@ -58,8 +58,8 @@ const EXPECT = {
     '--accent': '#007acc', '--grid-default': '#2c2c2c',
   },
   'black-crystal': {
-    '--bg-editor': '#0c0c0c', '--bg-card': '#101010', '--text-primary': '#33ff66',
-    '--accent': '#33ff66', '--grid-default': '#12301a',
+    '--bg-editor': '#0f1d12', '--bg-card': '#12241a', '--text-primary': '#7dff9e',
+    '--accent': '#00ff41', '--grid-default': '#123322',
   },
   'deep-night': {
     '--bg-editor': '#1b2637', '--bg-card': '#212d40', '--text-primary': '#e3e9f2',
@@ -69,9 +69,9 @@ const EXPECT = {
     '--bg-editor': '#21160f', '--bg-card': '#2b1d12', '--text-primary': '#f0e8dc',
     '--accent': '#f2883c', '--grid-default': '#33241a',
   },
-  'frost-dawn': {
-    '--bg-editor': '#0e1729', '--bg-card': '#131d33', '--text-primary': '#e6eefb',
-    '--accent': '#a78bfa', '--grid-default': '#16283c',
+  'eye-care': {
+    '--bg-editor': '#e9f1e0', '--bg-card': '#f2f7ec', '--text-primary': '#333d28',
+    '--accent': '#4c7a2f', '--grid-default': '#c1d3ad',
   },
 };
 

@@ -279,80 +279,50 @@
   --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%231b2a1c' fill-opacity='.15'/%3E%3C/svg%3E");
 }
 
-/* 极夜 · 极光青紫双色 · 深蓝黑底 · dark */
-:root[data-theme="frost-dawn"] {
-  /* 极光带：从顶部斜着压下来的青→紫渐变，越往下越透明（Aurora）。
-     这一层固定不随正文滚动 —— 它是天光，不是纸面纹理。 */
-  --deco-paper-image: linear-gradient(
-    168deg,
-    rgba(56, 232, 200, 0.15),
-    rgba(122, 162, 255, 0.1) 36%,
-    rgba(167, 139, 250, 0.1) 64%,
-    transparent 84%
-  );
-  --deco-paper-size: 100% 100%;
-  --deco-paper-repeat: no-repeat;
-  --deco-paper-attach: scroll;
-  /* 极夜极光双色：底色是深蓝黑（不是纯黑），青（#38e8c8）+ 紫（#a78bfa）各占一半语义 ——
-     按钮/强调走紫，选中行/成功走青，两种颜色在一屏里同时出现才叫「双色」 */
-  --bg-base: #070c18;
-  --bg-panel: #0a1122;
-  --bg-editor: #0e1729;
-  --bg-card: #131d33;
-  --bg-hover: #16223c;
-  --bg-active: #123a3c;
-  --text-primary: #e6eefb;
-  --text-secondary: #a9bad4;
-  --text-muted: #7b8ca6;
-  --text-inverse: #0a1020;
-  --border: #1a2740;
-  --border-strong: #2e4160;
-  --accent: #a78bfa;
-  --accent-hover: #8f6ff0;
-  --accent-text: #c3aeff;
-  --accent-border: #5a6bb5;
-  --success: #38e8c8;
-  --danger: #f25c7a;
-  --warning: #e0a23c;
-  --info: #59c6e8;
-  --danger-soft: #3a222c;
-  --danger-border: #8a3a52;
-  --warning-soft: #3a3020;
-  --warning-border: #8c6b33;
-  --warning-text: #ffd27d;
-  --success-soft: #103835;
-  --success-border: #2a8078;
-  --success-text: #7df0dd;
-  --setting-soft: #2a2a45;
-  --setting-border: #5a4a9e;
-  --setting: #38e8c8;
-  --grid-default: #16283c;
-  /* 缺失槽手调（深色：状态色不做正文文字，用 soft-text 提亮版） */
-  --on-accent: #0b1018;
-  --on-warning: #1e2024;
+/* 护眼 · 淡豆沙绿低对比 · 无纸面装饰 · light */
+:root[data-theme="eye-care"] {
+  /* 护眼：底走黄绿（比青瓷更暖、更绿），文字用深橄榄灰而不是纯黑，
+     亮度反差压到 9:1 左右 —— 长时间读字的疲劳主要来自反差，不是颜色。
+     刻意不织纸面装饰：护眼模式下任何纹理都是干扰。 */
+  --bg-base: #d3e0c9;
+  --bg-panel: #dfe9d5;
+  --bg-editor: #e9f1e0;
+  --bg-card: #f2f7ec;
+  --bg-hover: #dde8d1;
+  --bg-active: #cfe0be;
+  --text-primary: #333d28;
+  --text-secondary: #57633f;
+  --text-muted: #7d8a67;
+  --text-inverse: #f7fbf2;
+  --border: #c8d7b8;
+  --border-strong: #a8bd93;
+  --accent: #4c7a2f;
+  --accent-hover: #3c6124;
+  --accent-text: #446f2b;
+  --accent-border: #adc496;
+  --success: #2f8a4a;
+  --danger: #c2402f;
+  --warning: #8a6d00;
+  --info: #2b6f9e;
+  --danger-soft: #fbeade;
+  --danger-border: #e8b49f;
+  --warning-soft: #f7f2d9;
+  --warning-border: #d5c98a;
+  --warning-text: #6b5500;
+  --success-soft: #e6f2e2;
+  --success-border: #a5c9a0;
+  --success-text: #1f6a37;
+  --setting-soft: #e8ecda;
+  --setting-border: #b9c4a2;
+  --setting: #5a6b3a;
+  --grid-default: #c1d3ad;
+  /* 缺失槽手调 */
+  --on-accent: #ffffff;
+  --on-warning: #fffaf0;
   --accent-soft: var(--bg-active);
-  --bg-soft: rgba(211, 224, 236, 0.06);
-  --danger-text: #ffa1b4;
-  --hl-auto-soft: #534a26;
-  --body-color-default: #e6eefb;
-  --diff-del-bg: rgba(242, 92, 122, 0.16);
-  --diff-add-bg: rgba(56, 232, 200, 0.14);
-  --diff-change-bg: rgba(224, 162, 60, 0.16);
-  --diff-gap-stripe: rgba(255, 255, 255, 0.05);
-  --diff-del-mark: rgba(242, 92, 122, 0.36);
-  --diff-add-mark: rgba(56, 232, 200, 0.3);
-  --diff-change-mark: rgba(224, 162, 60, 0.4);
-  --tag-foreshadow: #38e8c8;
-  --tag-foreshadow-done: #7df0dd;
-  --tag-comment: #a78bfa;
-  --tag-status: #c3aeff;
-  --tag-attach: #8fb4dc;
-  --outline-level-1: #38e8c8;
-  --outline-level-2: #e0a95c;
-  --outline-level-3: #a3c46a;
-  --outline-level-4: #a78bfa;
-  --outline-level-5: #f08fb0;
-  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%23e6eefb' fill-opacity='.12'/%3E%3C/svg%3E");
+  --bg-soft: rgba(51, 61, 40, 0.05);
+  --danger-text: #a8321f;
+  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%23333d28' fill-opacity='.15'/%3E%3C/svg%3E");
 }
 
 /* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
@@ -476,71 +446,73 @@
 
 /* 终端 · 黑底荧光绿 · CRT · dark */
 :root[data-theme="black-crystal"] {
-  /* 扫描线：3px 周期里 1px 极淡荧光，够看出 CRT 栅格又不干扰读字 */
+  /* 扫描线：3px 周期 1px 极淡霓虹绿，CRT 栅格感 */
   --deco-paper-image: repeating-linear-gradient(
     to bottom,
-    rgba(51, 255, 102, 0.05) 0 1px,
+    rgba(0, 255, 65, 0.055) 0 1px,
     transparent 1px 3px
   );
-  /* 真终端：底 #0c0c0c，正文/主文字一律 #33ff66 荧光绿，辅助文字是同一支绿的暗阶 */
-  --bg-base: #080808;
-  --bg-panel: #0a0a0a;
-  --bg-editor: #0c0c0c;
-  --bg-card: #101010;
-  --bg-hover: #141a14;
-  --bg-active: #10301c;
-  --text-primary: #33ff66;
-  --text-secondary: #26c74f;
-  --text-muted: #1f9e3f;
-  --text-inverse: #04120a;
-  --border: #17301d;
-  --border-strong: #245030;
-  --accent: #33ff66;
-  --accent-hover: #5cff8b;
-  --accent-text: #33ff66;
-  --accent-border: #1f8a42;
-  --success: #33ff66;
-  --danger: #ff5555;
-  --warning: #ffb000;
-  --info: #4aa8ff;
-  --danger-soft: #2a1010;
-  --danger-border: #822c2c;
-  --warning-soft: #2c2210;
-  --warning-border: #8a6624;
-  --warning-text: #ffc861;
-  --success-soft: #102c1a;
-  --success-border: #2a8250;
-  --success-text: #6dffa0;
-  --setting-soft: #1a2a1e;
-  --setting-border: #3f7a4e;
-  --setting: #7dffb0;
-  --grid-default: #12301a;
-  /* 缺失槽手调（纯黑底：淡底槽透明度略提，保证看得见） */
-  --on-accent: #001a08;
-  --on-warning: #1a1200;
+  /* 赛博朋克（对齐 Codex UI 的 Cyberpunk 皮肤）：墨绿黑底 + 霓虹绿主色 #00ff41，
+     青色 #00e5ff 当第二色（信息 / 状态），正文走浅霓虹绿 #7dff9e ——
+     绿底配纯白会发灰，配同色系亮阶才有「发光」感。 */
+  --bg-base: #000a00;
+  --bg-panel: #050f08;
+  --bg-editor: #0f1d12;
+  --bg-card: #12241a;
+  --bg-hover: #17301f;
+  --bg-active: #14432a;
+  --text-primary: #7dff9e;
+  --text-secondary: #2ad35c;
+  --text-muted: #1a9c42;
+  --text-inverse: #001505;
+  --border: #1c3d27;
+  --border-strong: #2a5c3a;
+  --accent: #00ff41;
+  --accent-hover: #5cff85;
+  --accent-text: #00ff41;
+  --accent-border: #128a3c;
+  --success: #00ff88;
+  --danger: #ff2e6e;
+  --warning: #ffd000;
+  --info: #00e5ff;
+  --danger-soft: #2a0a14;
+  --danger-border: #7a2340;
+  --warning-soft: #2a2408;
+  --warning-border: #7a6418;
+  --warning-text: #ffd75e;
+  --success-soft: #062a18;
+  --success-border: #128a5a;
+  --success-text: #5cffb0;
+  --setting-soft: #08222a;
+  --setting-border: #1a6a7a;
+  --setting: #00e5ff;
+  --grid-default: #123322;
+  /* 缺失槽手调（霓虹底：on-accent 用深墨绿，不用纯黑） */
+  --on-accent: #001a06;
+  --on-warning: #1a1400;
   --accent-soft: var(--bg-active);
-  --bg-soft: rgba(51, 255, 102, 0.06);
-  --danger-text: #ff8f8f;
-  --hl-auto-soft: #1c4a28;
-  --body-color-default: #33ff66;
-  --diff-del-bg: rgba(255, 85, 85, 0.18);
-  --diff-add-bg: rgba(51, 255, 102, 0.14);
-  --diff-change-bg: rgba(255, 176, 0, 0.16);
-  --diff-gap-stripe: rgba(255, 255, 255, 0.06);
-  --diff-del-mark: rgba(255, 85, 85, 0.38);
-  --diff-add-mark: rgba(51, 255, 102, 0.32);
-  --diff-change-mark: rgba(255, 176, 0, 0.4);
-  --tag-foreshadow: #33ff66;
-  --tag-foreshadow-done: #8affab;
+  --bg-soft: rgba(0, 255, 65, 0.05);
+  --danger-text: #ff7a94;
+  --hl-auto-soft: #14432a;
+  --body-color-default: #7dff9e;
+  --diff-del-bg: rgba(255, 46, 110, 0.18);
+  --diff-add-bg: rgba(0, 255, 65, 0.14);
+  --diff-change-bg: rgba(255, 208, 0, 0.16);
+  --diff-gap-stripe: rgba(0, 255, 65, 0.06);
+  --diff-del-mark: rgba(255, 46, 110, 0.38);
+  --diff-add-mark: rgba(0, 255, 65, 0.32);
+  --diff-change-mark: rgba(255, 208, 0, 0.4);
+  --tag-foreshadow: #00ff41;
+  --tag-foreshadow-done: #7dff9e;
   --tag-comment: #b6e356;
-  --tag-status: #7dd3ff;
-  --tag-attach: #9cbde0;
-  --outline-level-1: #33ff66;
+  --tag-status: #00e5ff;
+  --tag-attach: #7dd3ff;
+  --outline-level-1: #00ff41;
   --outline-level-2: #b6e356;
-  --outline-level-3: #7dd3ff;
+  --outline-level-3: #00e5ff;
   --outline-level-4: #c0a3e6;
   --outline-level-5: #ff9db3;
-  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%2333ff66' fill-opacity='.14'/%3E%3C/svg%3E");
+  --tab-stroke: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M4 8a7 7 0 0 1 7-7h10a7 7 0 0 1 7 7v20a4 4 0 0 0 4 4h-4v2H4v-2H0a4 4 0 0 0 4-4V8zm7-6a6 6 0 0 0-6 6v20a5 5 0 0 1-3 4.58V33h2v-1h20v1h2v-.42A5 5 0 0 1 27 28V8a6 6 0 0 0-6-6H11z' fill='%2300ff41' fill-opacity='.2'/%3E%3C/svg%3E");
 }
 
 /* 溟夜 · 月光银蓝 · dark（1.6.x 旧深色数据的迁移目标） */

@@ -11,18 +11,19 @@
 // 浅深两套取值；真正的皮肤是 ThemeId（10 套），mode 由 themeId 派生，不再单独设置。
 export type ThemeMode = "light" | "dark";
 
-/** 1.7.0 #14：十套背景主题（默认浅 + 素材 9 套；原深色删除，旧数据迁溟夜） */
+/** 1.7.0 #14：十套背景主题（默认浅 + 素材 9 套；原深色删除，旧数据迁溟夜）
+ *  1.8.1：极夜（frost-dawn）下线 → 护眼（eye-care，浅色）；旧 id 由 LEGACY_THEME_IDS 迁过来。 */
 export type ThemeId =
   | "default"
   | "porcelain"
   | "xuan-paper"
   | "celadon"
   | "warm-note"
+  | "eye-care"
   | "graphite"
   | "black-crystal"
   | "deep-night"
-  | "candle-night"
-  | "frost-dawn";
+  | "candle-night";
 
 /** 选择器色板预览：四个关键槽的字面值。
  *  必须写死 hex——预览要展示「那一套」的颜色，而不是当前生效主题的颜色。
@@ -46,15 +47,17 @@ export interface ThemeSwatch {
  * - ruled  ：横线纸（线与正文行对齐，行高字号改了自动跟随）
  * - crackle：冰裂纹（青瓷釉面的开片，无缝 SVG 瓦片）
  * - dots   ：网格点（IDE / 画布那种点阵）
- * - aurora ：极光带（顶部斜压下来的青→紫天光，固定不随正文滚动）
  * - scan   ：扫描线（终端 CRT 观感）
  * - glow   ：暖光衰减（烛光从顶部透下来的过渡）
  *
  * 为什么放在主题上而不是给用户一个「选图案」的独立功能：这些图案是**主题的一部分定义**
  * （宣纸没有帘纹就不像宣纸），所以和色槽一起写在主题里；用户能做的只是整体开/关。
  * 没有这个字段的主题 = 纸面保持纯净（不织任何图案），不是漏配。
+ *
+ * 1.8.1：极夜（aurora 极光带）已按用户要求下线并换为「护眼」浅色皮，aurora 类型随之删除——
+ * 留着一个没有主题使用的装饰类型只会让后来者以为它还活着。
  */
-export type ThemeDecoKind = "fiber" | "ruled" | "crackle" | "dots" | "aurora" | "scan" | "glow";
+export type ThemeDecoKind = "fiber" | "ruled" | "crackle" | "dots" | "scan" | "glow";
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -62,7 +65,7 @@ export interface ThemeMeta {
   name: string;
   /** 一句话定位（选择器副标题） */
   desc: string;
-  /** 派生模式：浅 5 套 → light，深 5 套 → dark */
+  /** 派生模式：浅 6 套 → light，深 4 套 → dark */
   mode: ThemeMode;
   /** 色板预览 */
   swatch: ThemeSwatch;
@@ -70,7 +73,7 @@ export interface ThemeMeta {
   deco?: ThemeDecoKind;
 }
 
-/** 十套主题清单（顺序 = 设置页展示顺序：先 5 浅后 5 深） */
+/** 十套主题清单（顺序 = 设置页展示顺序：先 6 浅后 4 深） */
 export const THEMES: ThemeMeta[] = [
   {
     id: "default", name: "默认", desc: "米白稿纸 · 粉", mode: "light",
@@ -96,13 +99,17 @@ export const THEMES: ThemeMeta[] = [
     deco: "ruled",
   },
   {
+    id: "eye-care", name: "护眼", desc: "淡豆沙绿 · 低对比", mode: "light",
+    swatch: { paper: "#e9f1e0", card: "#f2f7ec", text: "#333d28", accent: "#4c7a2f" },
+  },
+  {
     id: "graphite", name: "VS Code", desc: "Dark+ 官方配色 · 编辑器", mode: "dark",
     swatch: { paper: "#1e1e1e", card: "#2d2d30", text: "#d4d4d4", accent: "#007acc" },
     deco: "dots",
   },
   {
-    id: "black-crystal", name: "终端", desc: "黑底荧光绿 · CRT", mode: "dark",
-    swatch: { paper: "#0c0c0c", card: "#101010", text: "#33ff66", accent: "#33ff66" },
+    id: "black-crystal", name: "终端", desc: "赛博朋克 · 霓虹绿", mode: "dark",
+    swatch: { paper: "#0f1d12", card: "#12241a", text: "#7dff9e", accent: "#00ff41" },
     deco: "scan",
   },
   {
@@ -113,11 +120,6 @@ export const THEMES: ThemeMeta[] = [
     id: "candle-night", name: "烛夜", desc: "烛光 · 暖棕衰减", mode: "dark",
     swatch: { paper: "#21160f", card: "#2b1d12", text: "#f0e8dc", accent: "#f2883c" },
     deco: "glow",
-  },
-  {
-    id: "frost-dawn", name: "极夜", desc: "极光青紫 · 双色", mode: "dark",
-    swatch: { paper: "#0e1729", card: "#131d33", text: "#e6eefb", accent: "#a78bfa" },
-    deco: "aurora",
   },
 ];
 
@@ -264,11 +266,11 @@ export const GRID_DEFAULT_COLOR: Record<ThemeId, string> = {
   "xuan-paper": "#dbcfb2",
   celadon: "#c8d9cd",
   "warm-note": "#e7d5ac",
+  "eye-care": "#c1d3ad",
   graphite: "#2c2c2c",
-  "black-crystal": "#12301a",
+  "black-crystal": "#123322",
   "deep-night": "#2a3852",
   "candle-night": "#33241a",
-  "frost-dawn": "#16283c",
 };
 
 /** 当前生效的网格默认色：先读 CSS 变量（跟随主题块），失败回逐套兜底表 */
@@ -417,13 +419,25 @@ const DEFAULT_APPEARANCE: Appearance = {
   paperDeco: true,
 };
 
+/**
+ * 已下线主题 id → 现役 id。
+ * 1.8.1：极夜（frost-dawn）换成护眼（eye-care）。不显式迁移的话，旧数据里的 frost-dawn
+ * 会命中下面的「按 mode 兜底」分支被甩去 deep-night——用户会以为自己的皮肤莫名变了。
+ */
+const LEGACY_THEME_IDS: Record<string, ThemeId> = {
+  "frost-dawn": "eye-care",
+};
+
 function read(): Appearance {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Appearance>;
     // 1.7.0 #14 旧数据迁移：无 themeId 的 1.6.x 数据按 mode 映射——
     // dark → deep-night（溟夜，观感最接近原深色）；light / 缺失 → default。
-    const themeId: ThemeId = isThemeId(raw.themeId)
-      ? raw.themeId
+    // 1.8.1：先过一遍已下线 id 的别名表，再判 isThemeId。
+    const rawThemeId =
+      typeof raw.themeId === "string" ? (LEGACY_THEME_IDS[raw.themeId] ?? raw.themeId) : raw.themeId;
+    const themeId: ThemeId = isThemeId(rawThemeId)
+      ? rawThemeId
       : raw.mode === "dark"
         ? "deep-night"
         : "default";
