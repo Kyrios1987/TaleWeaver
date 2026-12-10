@@ -53,17 +53,33 @@ POST /projects/{id}/documents/{doc}/ai-chat
 
 验收：新增单测——新路由在缺章节时报错、在正常章节上返回的 messages 里含命中的角色名（复用 `ai_context` 已有的 6 条单测风格）。
 
-### S3 · `MapNode.judged?: boolean`（风险最大，放最后）
+### S3 · `MapNode.judged?: boolean`（**已复核：前提不成立，改为不做**）
 
-现状：`level` 没有 `pending`，所以「规则判定成备注」与「AI 真判成备注」外观一模一样。之前用三条旁路堵假报：`needsManual`、`fellBack`、直读 plan。这三条是止血，不是答案。
+> 2026-12-11 复核结论：这条计划的诊断是错的，代码里已经有三态，只是不叫 `judged`。
+> 证据留在这里，免得下次又照原样排一遍。
 
-做法：
-1. `MapNode` 加 `judged?: boolean`（**缺省/旧数据视为 `false`**，读盘时补默认，不写迁移脚本）；
-2. AI 判定成功 → `judged: true`；规则兜底 → 保持 `false`；
-3. 删掉那三条旁路里能被 `judged` 覆盖的部分（保留「直读 plan」那条，它防的是另一类漂移）；
-4. 脑图面板给未判定节点一个可辨识的标记（不加新配色，用现有的次要文本色 + 图标）。
+原计划说「`level` 没有 `pending`，所以『规则判定成备注』与『AI 真判成备注』外观一模一样」。实地读代码后：
 
-**这一步要单独一个提交**，并且先跑一次全量脑图相关单测再动 UI——删旁路之前必须确认没有别的地方在读它们。
+| 状态 | 字段组合 | 预览行角标 |
+| --- | --- | --- |
+| AI 真判成功 | `source = "ai"`, 无 `fellBack`/`needsManual` | `AI` |
+| AI 失败、回落规则 | `source = "rule"` + `fellBack = true` | `规则` + `本分支已回落规则` |
+| 四类剧本失败 / 一次没判过 | `source = "rule"` + `needsManual = true` | `AI 未判出，请手动指定` |
+| 用户手改 | `touched = true`（**不改 `source` 语义**） | `已调整` |
+
+代码位：`src/mindmap/convert/ai.ts:491-499`（判成功清两个标记）、`:506-513`（`markNeedsManual`）、
+`:520-545`（`markUntouchedAsManual` 把「停在初值」补成 `needsManual`）、`:560-573`（`sealUnjudgedBranches`）、
+`src/mindmap/convert/rules.ts:45-53`（规则重算清旧标记）、`src/components/MindMapConvertDialog.tsx:869-879`（角标渲染）。
+
+**为什么不按原计划改**：`judged` 只是 `source === "ai"` 的别名，加它等于把同一个事实存两份；
+更糟的是原计划还要删掉 `fellBack` / `needsManual` 两条旁路——那会把「回落过（能用但靠猜）」
+与「必须用户指定才能转换」压成一种状态，确认页的可执行性判断（数 `needsManual`）会随之失效。
+这不是消除假报，是丢信息。
+
+**真正的缺口**（留给 1.9.1，且要先量）：`touched` 与 `source` 会漂——用户手改后 `source` 仍是 `ai`，
+预览行的 `AI` 角标会替用户改过的节点背书。要么让手改把 `source` 置为 `"user"`（要改 `JudgeSource`
+的取值与所有 `=== "ai"` 判断），要么让 `AI` 角标在 `touched` 时让位给 `已调整`。**先写测试复现，再动**。
+
 
 ## 2. 明确不做（写清理由，免得下次又讨论一遍）
 
@@ -81,6 +97,8 @@ POST /projects/{id}/documents/{doc}/ai-chat
 ```
 S0 冒烟 → S1 超时 → S2 上下文路由 → S3 MapNode.judged → 文档/CHANGELOG → 发版
 ```
+
+> 实际执行（2026-12-11）：S0 只做到「菜单项存在 + 渲染正常」（窗口右栏在本机被裁，A1/A3/A4 的交互没法用像素点击驱动，见 HANDOVER 的冒烟待办）；S1 ✅ 提交 `fc50349` 前的 S1 段；S2 ✅ 同提交；S3 复核后**改判不做**（理由见上），替代项进 1.9.1。
 
 每步的闸（顺序不能省）：
 
