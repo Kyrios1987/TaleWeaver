@@ -29,6 +29,7 @@ import {
   landIndex,
   nodeCountOf,
   shortLabel,
+  stampNode,
   targetLabel,
   toMapPlan,
 } from "../mindmap/convert/model";
@@ -394,8 +395,7 @@ export default function MindMapConvertDialog({ projectId, mindmap, onClose, onCo
 
   function setLevel(node: MapNode, level: NodeLevel) {
     // 原地改：plan.byKey 与树持有同一个对象，clone 会让 countPlan 与预览行脱钩
-    node.level = level;
-    node.touched = true; // UI 打「已调整」角标；不改 source 语义（§5.3）
+    stampNode(node, "manual", level); // 手改只盖 touched，不改 source（§5.3）
     // 用户已经亲自指定了层级，就不该再挂着「AI 未判出，请手动指定」
     delete node.needsManual;
     setRev((v) => v + 1);

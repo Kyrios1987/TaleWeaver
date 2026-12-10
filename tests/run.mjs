@@ -119,6 +119,7 @@ function staticChecks() {
 const SPECS = [
   { entry: "convertJudge.e2e.ts", out: "convertJudge.mjs", stubClient: true },
   { entry: "planningKeys.e2e.ts", out: "planningKeys.mjs", stubClient: false },
+  { entry: "stampNode.e2e.ts", out: "stampNode.mjs", stubClient: false },
 ];
 
 function clientStubPlugin() {

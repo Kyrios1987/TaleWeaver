@@ -9,7 +9,7 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前已发布到 1.8.6**（`release/TaleWeaver-Setup-1.8.6.exe` + `release/portable-1.8.6/` + `release/TaleWeaver-Portable-1.8.6.zip` + `release/RELEASE-NOTES-1.8.6.md`）；1.8.5 及更早的产物已挪进 `..\taleweaver-release-archive\`。
+**当前已发布到 1.8.7**（`release/TaleWeaver-Setup-1.8.7.exe` + `release/portable-1.8.7/` + `release/TaleWeaver-Portable-1.8.7.zip` + `release/RELEASE-NOTES-1.8.7.md`）；1.8.6 及更早的产物已挪进 `..\taleweaver-release-archive\`。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
 1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
 1.8.4 把 AI 助手推到「能用得像样」：对话改流式（SSE 增量 + 停止）、会话按书落 SQLite（不再是 localStorage）、四个预设问题、资料合并的 id 护栏、上下文预算可在设置里调；顺带修了 `details()` 排序不带卷序导致章节目录乱序、AI 认错「上一章」的真 bug。外观与依赖仍未动。
@@ -243,7 +243,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **1.8.5 的实机冒烟已补齐**（用 WebView2 远程调试驱动，见下）；`PLAN-1.8.7.md` 的 S0 待办可以划掉。
 - **记住这条验证通道**：`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'` 启动 exe，然后用 `node cdp.mjs "<js>"` 连 `http://127.0.0.1:9222/json` 的 page target 执行任意 JS（`Runtime.evaluate`）。比像素点击可靠得多——窗口右栏在截图里常被判成"没渲染"，实际 `document.querySelector('.icon-rail').getBoundingClientRect()` 一直在右边 64px 处。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
-- **下一版是 1.8.7（不是 1.9.0）**：范围见 `PLAN-1.8.7.md` —— 只剩 `source`/`touched` 漂移这一件事（给节点记「谁写的」+ 写入路径统一盖章）。S1/S2 已在 1.8.5 发完，S3 的 `judged` 方案已作废，所以这是一个补丁级的数据修正，不升 minor。
+- **1.8.7 已发布**：`source`/`touched` 漂移已收口 —— 走 `stampNode` / `stampJudged`（`src/mindmap/convert/model.ts`）一个闸门，五处手写赋值全部改道，`tests/stampNode.e2e.ts` 锁住四条语义。`PLAN-1.8.7.md` 的事项已全部落地，下一版范围待定。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
 

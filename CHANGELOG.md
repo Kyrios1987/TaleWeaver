@@ -9,9 +9,9 @@
 
 | 版本 | 写在哪 |
 | --- | --- |
-| 1.8.7 | 本文件（计划中，未发） |
+| 1.8.7 | 本文件（见下） |
 | 1.8.6 | 本文件（见下） |
-| 1.8.5 | 本文件（见下） |
+| 1.8.5 | [CHANGELOG/1.8.5.md](CHANGELOG/1.8.5.md) |
 | 1.8.4 | [CHANGELOG/1.8.4.md](CHANGELOG/1.8.4.md) |
 | 1.8.3 | [CHANGELOG/1.8.3.md](CHANGELOG/1.8.3.md) |
 | 1.8.2 | [CHANGELOG/1.8.2.md](CHANGELOG/1.8.2.md) |
@@ -37,6 +37,23 @@
 | 1.0.0 | [CHANGELOG/1.0.0.md](CHANGELOG/1.0.0.md) |
 
 ---
+
+## 1.8.7 — 2026-12-11
+
+把「这一层到底是谁定的」收口成一个函数。上一版之后复核出来的判断是：加 `judged` 字段是错的（`level` 与 `source` 已经表达了），真正的病根是 `source` / `touched` 散在四条写入路径上各写各的——`toMapPlan` 写初值、`applyHits` 写判定、`applyNovelRule` 直接赋根、用户手改只写 `touched`。漏盖一次就永久说不清，落盘之后没有任何办法反推。
+
+### 一个写入闸门
+
+- `stampNode(n, by, level?)` 与 `stampJudged(n, by, level)`（`src/mindmap/convert/model.ts`）：`ai` / `rule` 才写 `source`；`manual` 只盖 `touched`——**手改不改变这一层原本是谁判的，它只说明人复核过**；`stampJudged` 额外清掉上一轮失败的 `fellBack` / `needsManual`。
+- 五处手写赋值全部改走闸门：`applyHits` 的命中与回落两支、`markNeedsManual`、`applyNovelRule` 的根、`assignTree` 的每一层、以及对话框里用户改层级的那一处。
+
+### 语义没变，只是不再各写各的
+
+补丁级版本：`MapNode` 没加字段、磁盘格式没动，旧数据照读。行为上唯一可见的变化是「手改过的节点在规则重铺时不再被顺手改掉 `source`」——以前它保留旧值纯属巧合。
+
+### 测试
+
+`tests/stampNode.e2e.ts` 锁住四个语义：AI 判定覆盖并清失败标记、规则兜底写 `rule`、手改不动 `source`、`touched` 子树不被重铺。四道闸：`cargo test` 154 passed / 1 ignored，`node tests/run.mjs` 61 assertions（35 + 10 + 16），`tsc --noEmit` 0，主题一致性通过。
 
 ## 1.8.6 — 2026-12-11
 
@@ -88,57 +105,3 @@
 - `node tests/run.mjs`：`35 assertions passed` + `10 assertions passed` + `all front-end checks passed`
 - `node node_modules/typescript/bin/tsc --noEmit`：0 错误
 - `node tests/check-theme-consistency.mjs`：10 套 × 4 槽 swatch + 10 条网格兜底色与 `styles.css` 逐条相等；浅 6 / 深 4；纸面装饰 5 套声明与 CSS 图层一致
-
-## 1.8.7 — 计划中（本次不发）
-
-S3 改判：原本打算给 `MapNode` 加 `judged?: boolean` 来区分「规则判定」与「AI 判定」，复核后**前提不成立**——`levels` 里的 `pending` 已经承担了"未判定"的表达，再加一个布尔值只会多一处需要同步的状态。
-
-真正的病根是另一件事，留给 1.8.7：**`source` 与 `touched` 的漂移**——节点被 AI 改过之后 `source` 仍指向旧文本，`touched` 又没有覆盖所有写入路径，于是"这条到底是不是 AI 改过的"说不清。修法是让写入路径统一经过一个收口函数，`touched` 由它来盖章。
-
-## 1.8.5 — 2026-12-11
-
-四件「AI 助手该有而一直没做」的事补齐：正文里选一段能直接递给它、上下文摘要能点开看明细、会话能改名能搜、预设跟着章节位置换。外加两条维护者向的整理（`tests/artifacts` 不再入 git、CHANGELOG 按版本拆开）。
-
-### 选中一段就能发过去
-
-正文右键菜单新增「发给 AI 助手」，就在「存入灵感箱」下面。点了会把选中的原文（最多 2000 字，超出部分截断并在引用块末尾标注）作为引用块填进输入框，**光标停在引用块后面**等你接着写问题——不自动发送，因为它需要知道你要它拿这段干什么（续写？改语气？还是查这段和前文冲不冲突）。
-
-- 走 `t:ask-ai` 广播事件（`src/api/sync.ts`），正文窗抛、AI 窗听，所以 AI 面板开成独立窗也收得到。
-- 引用块头部写明来源「引自《第一章·雾夜靠岸》」，回答若引用它，能对回原文。
-- 剧本卡片与大纲编辑器共用同一个右键菜单组件，但这个入口只挂在正文上：剧本/大纲的选中文本没有「本章正文」这个语境。
-
-### 上下文摘要行可以点开
-
-输入框上方那行「上下文 3/5 角色 · 8/11 设定 · 1496 字」现在是按钮，点开逐块列出这一问到底带了什么：章纲、上一章结尾、本章正文、总纲各多少字，以及**命中的角色名与设定路径**（设定带祖先链，例如「雾港 › 灯塔区 › 塔基水道」）。
-
-- 后端 `ai_context::Block` 新增 `items: Vec<String>`，`/ai-context` 一并返回；这是这一版唯一一处后端改动。
-- 块是按优先级装箱的，被预算挤掉的块不在列表里——所以这行同时也是「这一问漏了什么」的答案。
-
-### 会话能改名、能搜
-
-历史面板加了搜索框（标题 + 消息正文都搜），列表项双击就地改名（Enter 存、Esc 撤）。
-
-- `PATCH /projects/{id}/ai-chats/{chat}`，只改 `title`，**不动 `updated_at`**：重命名不是对话活动，不该把三个月前的会话顶到最前，也不该把它挤出 30 条上限。
-- 空标题和不存在的会话都直接报错，不静默失败。
-
-### 预设跟着章节位置换
-
-原来那四个预设（续写 / 润色 / 查设定 / 续大纲）前面多了一个随位置变的：
-
-- **首章** → 「开篇钩子」：只判断前三段哪一句最容易让人划走，给两个具体改法；
-- **中间** → 「我卡住了」：先只问三个问题确认这一段要解决什么，不急着给方案；
-- **末章** → 「收尾检查」：主线是否收束、哪些伏笔还悬着、结尾停在哪一帧。
-位置只按目录顺序判断，不猜剧情——猜错了给的模版反而误导。
-
-### 维护者向（不进 release note）
-
-- `tests/artifacts/` 整目录从索引移除并入 `.gitignore`：**磁盘文件一个没删**（304 个 / 19.6 MB 还在本地），旧提交里的 blob 也不重写历史。这些截图只在当时有价值，事后没人翻，却跟着每次 clone 一起下发。
-- `CHANGELOG.md` 拆成「最近两版 + 版本索引表」，1.8.3 及更早共 22 个版本逐字搬到 `CHANGELOG/<版本>.md`；那些「已被取代」的中间稿原样保留（它们记的是当时的判断过程）。
-- 顺手修掉 1.8.4 的一处排版毛病：设置页「AI 接入」的上下文预算输入框原宽 78px，默认值提示被截成「默认 80」，改成 110px、占位符只显示纯数字。
-
-### 闸
-
-- `tsc --noEmit`：0 错误。
-- `node tests/run.mjs`：`35 assertions passed` + `10 assertions passed` + `all front-end checks passed`。
-- `node tests/check-theme-consistency.mjs`：通过。
-- `cargo test --quiet`（在 `src-tauri/` 下）：`154 passed; 0 failed; 1 ignored`（新增 1 个「改名只动标题」单测）。

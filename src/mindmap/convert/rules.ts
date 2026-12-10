@@ -11,6 +11,7 @@
 // 本文件是纯函数层：不碰 React、不碰 IPC、不读 localStorage，可被单测直接调用。
 
 import type { MapNode, MapPlan, NodeLevel, ProjectType } from "../../types";
+import { stampNode } from "./model";
 
 /**
  * 该作品类型是否**必须**靠 AI 才能转换。
@@ -46,8 +47,7 @@ function assignTree(top: MapNode, markFellBack: boolean): void {
   const visit = (n: MapNode, relDepth: number): void => {
     // 用户已表达过这一支（改过层级）：连同子树一律不重铺，否则他明确拒绝的分支会被建进作品库
     if (n.touched) return;
-    n.level = ruleLevelAt(relDepth);
-    n.source = "rule";
+    stampNode(n, "rule", ruleLevelAt(relDepth));
     if (markFellBack) n.fellBack = true;
     else delete n.fellBack;
     delete n.needsManual;
@@ -63,8 +63,7 @@ function assignTree(top: MapNode, markFellBack: boolean): void {
  * 所有被赋值的节点 `source = "rule"`。
  */
 export function applyNovelRule(plan: MapPlan): void {
-  plan.root.level = "note";
-  plan.root.source = "rule";
+  stampNode(plan.root, "rule", "note");
   delete plan.root.fellBack;
   delete plan.root.needsManual;
   for (const branch of plan.root.children) assignTree(branch, false);

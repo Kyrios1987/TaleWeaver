@@ -17,7 +17,7 @@
 import { api } from "../../api/client";
 import { errText } from "../../errors";
 import type { MapNode, MapPlan, NodeLevel, ProjectType } from "../../types";
-import { LEVEL_LABEL } from "./model";
+import { LEVEL_LABEL, stampJudged, stampNode } from "./model";
 import { applySubtreeRule, ruleLevelAt } from "./rules";
 
 // ── 常量（§8.1 单一来源；改动会影响 PRD 承诺的时间语义）──
@@ -487,16 +487,13 @@ function applyHits(top: MapNode, hits: Map<string, JudgeHit>, names?: Map<string
     if (n.touched) return;
     const hit = hits.get(n.key);
     if (hit) {
-      n.level = hit.level;
-      n.source = "ai";
+      // 1.8.7：改层级一律走 stampJudged（盖 source 并清失败标记），不再手写赋值
+      stampJudged(n, "ai", hit.level);
       if (hit.name && names) names.set(n.key, hit.name);
     } else {
       // §4.4.2 裁剪口径：被截断/漏判的节点按「未判定」处理 → 回落规则
-      n.level = ruleLevelAt(relDepth);
-      n.source = "rule";
+      stampJudged(n, "rule", ruleLevelAt(relDepth));
     }
-    delete n.fellBack;
-    delete n.needsManual;
     for (const child of n.children) visit(child, relDepth + 1);
   };
   visit(top, 1);
@@ -507,8 +504,7 @@ function markNeedsManual(top: MapNode): void {
   const visit = (n: MapNode): void => {
     // 同上：用户手改过的子树不重判（否则他指定的层级被抹成 note 并反挂「请手动指定」）
     if (n.touched) return;
-    n.level = "note";
-    n.source = "rule";
+    stampNode(n, "rule", "note");
     n.needsManual = true;
     delete n.fellBack;
     for (const child of n.children) visit(child);

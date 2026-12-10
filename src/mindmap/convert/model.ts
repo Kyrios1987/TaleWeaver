@@ -128,6 +128,38 @@ export function toMapPlan(tree: MindNode, type?: ProjectType): MapPlan {
 }
 
 /** 树里是否有任何可转换内容（空脑图直接拦下，不让人点进确认页） */
+/** 谁改的这一层：AI 判定 / 规则兜底 / 用户手改。写入路径只认这三个值。 */
+export type StampBy = "ai" | "rule" | "manual";
+
+/**
+ * 改节点层级的**唯一写入口**（1.8.7 收口）。
+ *
+ * 为什么要有它：`source` 与 `touched` 以前散在三条路径上各写各的——
+ * `toMapPlan` 初值写 `source:"rule"`、`applyHits` 命中写 `source:"ai"`、
+ * 用户手改只写 `touched`。于是「这条到底是 AI 判的、规则兜的、还是人改的」
+ * 只能靠读代码猜；漏盖一次就是永久说不清（数据落盘后无从追溯）。
+ *
+ * 语义（§5.3）：手改只盖 `touched`，**不改** `source`——手改不改变「这一层原本是谁判的」，
+ * 它只是说「人复核过」。AI 与规则才会写 `source`。
+ */
+export function stampNode(n: MapNode, by: StampBy, level?: NodeLevel): MapNode {
+  if (level !== undefined) n.level = level;
+  if (by === "manual") {
+    n.touched = true;
+    return n;
+  }
+  n.source = by;
+  return n;
+}
+
+/** 判定成功：盖来源，并清掉上一轮失败留下的两个标记（P1-06）。 */
+export function stampJudged(n: MapNode, by: Exclude<StampBy, "manual">, level: NodeLevel): MapNode {
+  stampNode(n, by, level);
+  delete n.fellBack;
+  delete n.needsManual;
+  return n;
+}
+
 export function planIsEmpty(plan: MapPlan): boolean {
   return plan.byKey.size <= 1 && plan.root.text.trim() === "";
 }
