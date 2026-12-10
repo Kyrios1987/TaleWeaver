@@ -7,6 +7,8 @@ import Onboarding, { loadPrefs, type LastSession } from "./components/Onboarding
 import WindowControls from "./components/WindowControls";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { api } from "./api/client";
+import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { loadUserFonts } from "./userFonts";
 import { useMaximized, windowRootClass } from "./useMaximized";
 
@@ -242,6 +244,33 @@ function MainWindow() {
       wait.resolve(true);
     }
   }, [tabs]);
+
+  /**
+   * Alt+F4 / 任务栏右键关闭 / 系统注销：这些关法不经自绘 X 按钮，走的是 Rust 的
+   * CloseRequested。Rust 那侧会 `prevent_close()` 再发 `tw:before-quit`，这里落完盘
+   * 才回 `quit_after_flush` 放行——否则 400ms 防抖窗口里的最后一段草稿会被直接 exit 带走。
+   */
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    let disposed = false;
+    void listen("tw:before-quit", async () => {
+      if (disposed) return;
+      const ok = await Promise.race([
+        flushBeforeClose(),
+        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 2500)),
+      ]);
+      // false = 盘上正忙（或另一笔落盘还没回来）：不抢着退，交给 Rust 的 6s 兜底硬退，
+      // 免得在写文件中间把进程砍了。
+      if (ok) await invoke("quit_after_flush");
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [flushBeforeClose]);
 
   if (!onboarded) {
     // 引导页没有标签栏：无边框后必须自带拖拽条 + 三键，否则窗口拖不动也关不掉

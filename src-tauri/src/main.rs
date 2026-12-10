@@ -8,8 +8,20 @@ use serde::Deserialize;
 use serde_json::Value;
 use taleweaver::library;
 use taleweaver::service::{Service, ServiceError};
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri::webview::{PermissionKind, PermissionResponse};
+
+/// 关窗前请前端落盘的事件名（前端在 App.tsx 里监听，落完调 `quit_after_flush`）
+const BEFORE_QUIT: &str = "tw:before-quit";
+/// 等前端落盘的上限：超过就直接退出，保证窗口任何时候都关得掉
+const BEFORE_QUIT_GRACE_MS: u64 = 6_000;
+
+/// 前端落盘完成后放行退出。走这个命令而不是 `window.close()`：
+/// close 会再触发一次 CloseRequested，来回踢皮球。
+#[tauri::command]
+fn quit_after_flush(app: AppHandle) {
+    app.exit(0);
+}
 
 #[tauri::command]
 async fn project_request(
@@ -301,8 +313,21 @@ fn main() {
             match event {
                 WindowEvent::CloseRequested { api, .. } => {
                     if window.label() == "main" {
-                        // 主窗关闭 = 整个程序退出（独立窗不阻止退出）
-                        window.app_handle().exit(0);
+                        // 主窗关闭 = 整个程序退出。
+                        //
+                        // 但前端的保存是 400ms 防抖：用户打完最后一个字立刻 Alt+F4 /
+                        // 任务栏右键关闭 / 系统注销，草稿还在防抖窗口里没落盘，
+                        // 这一刀直接 exit 就把它带走了。所以先拦一次，请前端 flush 完
+                        // 再由前端回调 `quit_after_flush` 放行。
+                        //
+                        // 兜底：前端若是崩了 / 没有监听，6 秒后照退——窗口不能关不掉。
+                        api.prevent_close();
+                        let _ = window.emit(BEFORE_QUIT, ());
+                        let handle = window.app_handle().clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(BEFORE_QUIT_GRACE_MS));
+                            handle.exit(0);
+                        });
                     } else {
                         // 独立窗：点关闭只是隐藏、不销毁（文档 02 第 7.9 / 9 节）
                         api.prevent_close();
@@ -333,7 +358,8 @@ fn main() {
             project_request,
             open_panel_window,
             open_mindmap_window,
-            save_export_file
+            save_export_file,
+            quit_after_flush
         ])
         .run(tauri::generate_context!())
         .expect("could not open TaleWeaver desktop window");

@@ -270,7 +270,8 @@ impl AiService {
         {
             let mut cfg = self.config.write().unwrap();
             cfg.balance = Some(amount);
-            self.persist(&cfg);
+            // 余额只是缓存：写不进盘不该让「查询余额」失败，数字已经拿到了。
+            let _ = self.persist(&cfg);
         }
         Ok(json!({ "balance": amount, "currency": currency }))
     }
@@ -414,7 +415,8 @@ impl AiService {
             let mut cfg = self.config.write().unwrap();
             cfg.tokens_prompt += prompt_tokens;
             cfg.tokens_completion += completion_tokens;
-            self.persist(&cfg);
+            // 同理：token 计数是统计缓存，落不了盘也不能把已经拿到的正文丢掉。
+            let _ = self.persist(&cfg);
         }
         // 1.8.1：把 finish_reason 一并透给前端。推理模型的「思考」与「回答」共享同一份
         // 输出预算（不设 max_tokens 时由服务端给默认值），分支节点一多就会在行中间被截断。

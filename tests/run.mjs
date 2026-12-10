@@ -82,6 +82,34 @@ function staticChecks() {
   } else {
     pass("[static] AI 配置写入失败不会被 SettingsModal 吞掉");
   }
+
+  // 2.0.2：关窗落盘握手。Alt+F4 / 任务栏关闭走 Rust 的 CloseRequested，不经自绘 X 按钮。
+  // 以前那里直接 exit(0)，400ms 防抖里的最后一段草稿会被带走。这里钉住两端的接线，
+  // 免得以后有人「简化」掉 prevent_close 或漏接 before-quit。
+  const mainRs = join(here, "..", "src-tauri", "src", "main.rs");
+  const appPath = join(here, "..", "src", "App.tsx");
+  let mainSrc = "";
+  let appSrc = "";
+  try {
+    mainSrc = readFileSync(mainRs, "utf8");
+    appSrc = readFileSync(appPath, "utf8");
+  } catch (e) {
+    fail("[static] main.rs / App.tsx 可读", String(e));
+    return;
+  }
+  const guards = [
+    [/WindowEvent::CloseRequested[\s\S]{0,900}?api\.prevent_close\(\)/, "CloseRequested 里要先 prevent_close 再请前端落盘"],
+    [/emit\(BEFORE_QUIT/, "Rust 要发 tw:before-quit 事件"],
+    [/fn quit_after_flush\(app: AppHandle\)/, "要有 quit_after_flush 命令"],
+    [/generate_handler!\[[\s\S]*?quit_after_flush/, "quit_after_flush 必须注册进 generate_handler"],
+    [/listen\(\s*"tw:before-quit"/, "App.tsx 要监听 tw:before-quit"],
+    [/invoke\(\s*"quit_after_flush"\s*\)/, "落完盘要回 quit_after_flush"],
+  ];
+  for (const [re, label] of guards) {
+    const ok = re.test(mainSrc) || re.test(appSrc);
+    if (ok) pass(`[static] ${label}`);
+    else fail(`[static] ${label}`, "关窗会绕过落盘，防抖里的草稿会丢");
+  }
 }
 
 // ── 2. 行为测试 ───────────────────────────────────────────────────────────

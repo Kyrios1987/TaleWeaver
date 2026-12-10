@@ -4,6 +4,21 @@
 
 ## 未发布
 
+### 修复：Alt+F4 / 任务栏右键关闭会带走 400ms 防抖里没落盘的草稿
+
+正文保存是 400ms 防抖的，而「关窗」有三条路：自绘 X 按钮会先落盘（`WindowControls.onBeforeClose`），
+Alt+F4、任务栏右键关闭、系统注销却直接进 Rust 的 `CloseRequested`——那里一句 `exit(0)` 就把进程收了，
+防抖窗口里的最后一段正文随进程一起消失，且毫无提示（用户以为「已经保存了」）。
+
+- Rust：main 窗的 `CloseRequested` 先 `api.prevent_close()` 并 emit `tw:before-quit`，等前端回调
+  `quit_after_flush` 再退；另起一条 6 秒兜底线程，前端崩了/没接这个事件时照样退得掉，不会关不掉窗。
+- 前端：`App.tsx` 监听 `tw:before-quit`，复用 `flushBeforeClose()`（与标签关闭同一条落盘链路）
+  落完再回 `quit_after_flush`；落盘超时（2.5s）不抢着退，交给 Rust 兜底，避免在写文件中间砍进程。
+- 回归闸：`tests/run.mjs` 静态钉住两端接线（`prevent_close` / `tw:before-quit` / `quit_after_flush` 注册），
+  任一处被「简化」掉都会红。
+- 顺带：`ai.rs` 里两处「余额缓存 / token 统计落盘」改成显式忽略错误（`let _ =`）并注明原因——
+  它们落不了盘不该让已经拿到的正文失败；顺带清掉 build 里仅有的两条 `unused_must_use` 警告。
+
 ### 修复：脑图文件是「无 BOM 的 UTF-16」时，导入后满屏乱码
 
 文本编码兜底顺序原本是 BOM → UTF-8 → GB18030。GB18030 是「任意字节都能解」的超集，
