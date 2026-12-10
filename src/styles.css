@@ -6557,6 +6557,34 @@ textarea {
   content: none;
 }
 
+/* 1.8.1：窗口缩放热区（自绘）。
+   背景：decorations:false + shadow:false 的窗口靠 tauri 的 undecorated_resizing 子窗做缩放，
+   实测有效带只有约 2 物理像素（用户侧 125% 缩放下更窄），人手打不中，主观上就是「拖边框没用」。
+   这里在窗口最上层铺一圈命中 6px（上边 4px，避免抢标签栏的点击）的透明条，
+   pointerdown 直接调官方 startResizeDragging——热区稳定、cursor 有反馈、不碰 OS 层。
+   最大化时不渲染（见 components/ResizeFrame.tsx），所以这里不必写 .maximized 例外。 */
+.win-resize-frame {
+  position: fixed;
+  inset: 0;
+  /* 比描边（2147483000）再高一档：描边是 pointer-events:none 的覆盖层，
+     但同级时缩放条不该被它压住，语义上也该在最顶。 */
+  z-index: 2147483001;
+  pointer-events: none;
+}
+.win-resize {
+  position: absolute;
+  pointer-events: auto;
+  user-select: none;
+}
+.win-resize-n { top: 0; left: 10px; right: 10px; height: 4px; cursor: ns-resize; }
+.win-resize-s { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.win-resize-w { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.win-resize-e { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.win-resize-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.win-resize-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.win-resize-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.win-resize-se { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+
 /* 1.4.0 #9：系统标题栏已去掉，标签栏同时充当标题栏。
    外层不再自己横向滚动（否则右端三键会被滚走），滚动交给内层 .tab-strip。 */
 .tab-bar {

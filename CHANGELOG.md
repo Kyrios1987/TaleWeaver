@@ -4,6 +4,15 @@
 
 ## 未发布
 
+### 窗口边缘拖拽缩放的可用热区从约 2px 扩到 6px
+
+- **现象**：无边框窗口（`decorations:false` + `shadow:false`）拖边缘改大小「没反应」，只有把鼠标精确压在边框那 1–2 个像素上才会动。
+- **排查结论**：不是开关坏了，是热区物理尺寸太小。`GetDpiForWindow` = 120（125% 缩放）；tauri `undecorated_resizing` 的 hit-test 子窗 `TAURI_DRAG_RESIZE_BORDERS` 对 `WM_NCHITTEST` 只在左侧 `+1/+2`、右侧 `−1/−2`、上 `+1/+2`、下 `−1/−2`、右下角返回 `HTLEFT(10)/HTTOP(12)/HTBOTTOM(15)/HTBOTTOMRIGHT(17)`，`+3` 及更远一律 `HTTRANSPARENT(−1)`。按 `SM_CXFRAME = 4` 切出的 4px 带，先被 WebView2 子窗（比窗口大 1px，D160-3 那条取整链）压掉一截，再被 125% 的取整抹掉一半。
+- **修法**：不动 OS / Tauri 内部，前端自绘一圈缩放框——新增 `src/components/ResizeFrame.tsx`：左右下 6px、上 4px、四角 12×12，`pointerdown`（左键）直接调官方 `startResizeDragging(direction)`，cursor 随方向变化；**最大化时不渲染**（否则会吞掉贴屏幕边缘的点击）。
+- **权限**：`src-tauri/capabilities/main.json` 补 `core:window:allow-start-resize-dragging`（缺这条 API 会被 Tauri 拒绝）。
+- **验收**：真机鼠标从「距左边缘 5px」横拖 → 窗口 1310 → 1390 宽、左边界同步左移 80px；从「距下边缘 5px」竖拖 → 870 → 920 高。`tests/qa-resize-frame-181.mjs` 断言：8 条热区尺寸正确、距左边缘 30px 处的点击仍落在侧栏（没被吃掉）、最大化后热区完全消失。
+- **取舍**：距窗口边缘 6px 内的点击会变成缩放起点（Windows 惯例），顶部压到 4px 以减少抢标签栏的点击。
+
 ### 暖笺下线，换「紫藤」：浅色第 5 套换成冷紫纸
 
 | 项 | 内容 |

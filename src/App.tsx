@@ -5,6 +5,7 @@ import PanelWindow from "./views/PanelWindow";
 import MindMapWindow from "./views/MindMapWindow";
 import Onboarding, { loadPrefs, type LastSession } from "./components/Onboarding";
 import WindowControls from "./components/WindowControls";
+import ResizeFrame from "./components/ResizeFrame";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { api } from "./api/client";
 import { listen } from "@tauri-apps/api/event";
@@ -286,6 +287,7 @@ function MainWindow() {
         <div className="tab-body">
           <Onboarding onDone={() => setOnboarded(true)} />
         </div>
+        {!maximized && <ResizeFrame />}
       </div>
     );
   }
@@ -434,6 +436,7 @@ function MainWindow() {
           </div>
         ))}
       </div>
+      {!maximized && <ResizeFrame />}
     </div>
   );
 }
