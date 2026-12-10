@@ -106,6 +106,16 @@
   /* 网格线（由 applyAppearance 覆盖） */
   --grid-color: var(--grid-default);
   --grid-style: none;
+  /* 纸面装饰层（1.8.0）：默认无图案，由各主题块按需填 --deco-* 变量；
+     开关走 <html data-paper-deco="on|off">（见文件末尾的 off 覆盖规则）。
+     paper 层 = 整个编辑区纸面；column 层 = 正文栏内（需要和行对齐的横线用这层）。 */
+  --deco-paper-image: none;
+  --deco-paper-size: auto;
+  --deco-paper-repeat: repeat;
+  --deco-paper-attach: local;
+  --deco-column-image: none;
+  --deco-column-size: auto;
+  --deco-column-repeat: repeat;
 }
 
 /* ===== 1.7.0 #14：十套背景主题 =====
@@ -178,6 +188,10 @@
 
 /* 宣纸 · 国风宣纸 · 浓墨 · light */
 :root[data-theme="xuan-paper"] {
+  /* 纸纹：竖向帘纹（宣纸的抄纸帘痕）+ 极淡横向纤维，两层不同间距避免出现规则网纹 */
+  --deco-paper-image:
+    repeating-linear-gradient(90deg, rgba(120, 92, 52, 0.055) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(120, 92, 52, 0.022) 0 1px, transparent 1px 9px);
   --bg-base: #efe9dc;
   --bg-panel: #f4efe2;
   --bg-editor: #f8f3e8;
@@ -326,6 +340,14 @@
 
 /* 暖笺 · 怀旧稿纸 · 藏蓝 · light */
 :root[data-theme="warm-note"] {
+  /* 横线纸：线距 = 一行正文的高度（跟着字号 / 行高走，不是固定像素），
+     画在正文栏内、起点对齐正文上内边距 24px，正好压在每行下方。 */
+  --deco-column-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--body-size) * var(--body-line-height) - 1px),
+    rgba(31, 75, 120, 0.11) calc(var(--body-size) * var(--body-line-height) - 1px)
+      calc(var(--body-size) * var(--body-line-height))
+  );
   --bg-base: #f2e6cf;
   --bg-panel: #fbf3dd;
   --bg-editor: #fffaea;
@@ -431,6 +453,12 @@
 
 /* 玄晶 · OLED 纯黑 · 薄荷青 · dark */
 :root[data-theme="black-crystal"] {
+  /* 扫描线：2px 周期里 1px 极淡荧光，够看出 CRT 栅格又不干扰读字 */
+  --deco-paper-image: repeating-linear-gradient(
+    to bottom,
+    rgba(51, 255, 106, 0.055) 0 1px,
+    transparent 1px 3px
+  );
   --bg-base: #000000;
   --bg-panel: #050605;
   --bg-editor: #080908;
@@ -555,6 +583,17 @@
 
 /* 烛夜 · 暖夜烛火 · 橙 · dark */
 :root[data-theme="candle-night"] {
+  /* 暖光衰减：光从纸面上方透下来，越往下越暗（对应「烛光 · 暖棕衰减」）
+     这一层不随正文滚动（attach: scroll），否则滚到最后就没有光了 */
+  --deco-paper-image: radial-gradient(
+    130% 72% at 50% -14%,
+    rgba(242, 136, 60, 0.13),
+    rgba(242, 136, 60, 0.03) 46%,
+    transparent 72%
+  );
+  --deco-paper-size: 100% 100%;
+  --deco-paper-repeat: no-repeat;
+  --deco-paper-attach: scroll;
   --bg-base: #140e0a;
   --bg-panel: #1a1310;
   --bg-editor: #21160f;
@@ -1479,7 +1518,13 @@ textarea {
   overflow-x: hidden;
   display: flex;
   min-width: 0;
-  background: var(--bg-editor);
+  background-color: var(--bg-editor);
+  /* 纸面装饰层（1.8.0）：主题自带底图；attach: local 让图案跟着正文一起滚，
+     否则滚动时纸纹会「钉」在视口上，看起来像贴在玻璃后面的贴纸 */
+  background-image: var(--deco-paper-image);
+  background-size: var(--deco-paper-size);
+  background-repeat: var(--deco-paper-repeat);
+  background-attachment: var(--deco-paper-attach);
 }
 .editor-content .ProseMirror {
   flex: 1;
@@ -1501,10 +1546,12 @@ textarea {
   overflow-wrap: break-word;
   word-break: break-word;
   /* 网格线：一张高 = 行高的 SVG 平铺，起点对齐正文上内边距，线正好落在每行底部 */
-  background-image: var(--grid-image);
-  background-size: 10px var(--grid-step);
-  background-position: 0 24px;
-  background-repeat: repeat;
+  /* 1.8.0 起这里是两层：下层是主题的纸面装饰（横线纸），上层是用户可配的网格线。
+     两层都按 0 24px 起画，所以横线和网格线永远落在同一批行底，不会错位。 */
+  background-image: var(--deco-column-image), var(--grid-image);
+  background-size: var(--deco-column-size), 10px var(--grid-step);
+  background-repeat: var(--deco-column-repeat), repeat;
+  background-position: 0 24px, 0 24px;
 }
 .editor-content .ProseMirror p {
   margin: 0 0 var(--body-para-gap);
@@ -7777,4 +7824,15 @@ textarea {
   color: var(--text-dim);
   border-color: var(--line);
   background: transparent;
+}
+
+/* ===== 1.8.0 纸面装饰层总开关 =====
+   关掉时把两个图层变量清空，而不是给元素写 background-image: none ——
+   正文栏那一层里还压着网格线（同一个 background-image 的第二层），
+   把元素整体置 none 会把用户配的网格线一起关掉。
+   特异性 [data-theme]:root[data-paper-deco="off"] = (0,3,0)，
+   高于任何 :root[data-theme="x"] 主题块（0,2,0），所以放在文件末尾也不会被后加的主题块翻掉。 */
+[data-theme]:root[data-paper-deco="off"] {
+  --deco-paper-image: none;
+  --deco-column-image: none;
 }

@@ -227,6 +227,71 @@ try {
   assert.equal(kept.gridColor, '#aabbcc', `迁移应保留网格线自定义色：${JSON.stringify(kept)}`);
   console.log('通过 7：旧数据各种情形迁移正确，其它外观设置一项不丢');
 
+  // —— 7.5 纸面装饰层（1.8.0）：主题自带底图 + 总开关真的生效 ——
+  const contentBg = () =>
+    main.evaluate(`(() => {
+      const el = [...document.querySelectorAll('.editor-content')].find(e => e.getClientRects().length > 0);
+      return el ? getComputedStyle(el).backgroundImage : 'NO-EDITOR';
+    })()`);
+
+  await pickTheme(main, 'xuan-paper');
+  await sleep(300);
+  const fiber = await contentBg();
+  assert.ok(fiber !== 'NO-EDITOR', '宣纸：找不到可见的编辑区');
+  assert.ok(/repeating-linear-gradient/.test(fiber), `宣纸应织帘纹，实得 ${fiber}`);
+  assert.ok(/rgba\(/.test(fiber), `宣纸帘纹必须是半透明（不能盖住正文）：${fiber}`);
+  console.log('通过 8a：宣纸帘纹已织到编辑区（半透明）');
+
+  // 关掉总开关：纸面必须回到纯色
+  await openSettings(main, '外观');
+  const clickDeco = (label) =>
+    main.evaluate(`(() => {
+      const sec = [...document.querySelectorAll('.tw-set-sec')]
+        .find(s => (s.querySelector('h3')?.textContent || '').includes('纸张装饰'));
+      if (!sec) return 'no-sec';
+      const btn = [...sec.querySelectorAll('.tw-seg-btn')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
+      if (!btn) return 'no-btn';
+      btn.click();
+      return 'ok';
+    })()`);
+  assert.equal(await clickDeco('关闭'), 'ok', '设置里找不到「纸张装饰 / 关闭」');
+  await sleep(300);
+  assert.equal(
+    await main.evaluate(`document.documentElement.dataset.paperDeco`),
+    'off',
+    '关掉装饰后 html 上应写 data-paper-deco=off',
+  );
+  assert.equal(await contentBg(), 'none', `关掉装饰后宣纸纸面应为纯色，实得 ${await contentBg()}`);
+  const storedDeco = await main.evaluate(`JSON.parse(localStorage.getItem('tw.appearance') || '{}').paperDeco`);
+  assert.equal(storedDeco, false, `paperDeco 应落盘为 false，实得 ${JSON.stringify(storedDeco)}`);
+  console.log('通过 8b：关掉「纸张装饰」后纸面回到纯色，且已落盘');
+
+  // 再打开，切暖笺看正文栏横线（这一层要和正文行对齐，所以挂在正文栏上）
+  assert.equal(await clickDeco('显示'), 'ok', '设置里找不到「纸张装饰 / 显示」');
+  await sleep(200);
+  await closeSettings(main);
+  await pickTheme(main, 'warm-note');
+  await sleep(300);
+  const ruled = await main.evaluate(`(() => {
+    const pm = [...document.querySelectorAll('.editor-content .ProseMirror')].find(e => e.getClientRects().length > 0);
+    if (!pm) return null;
+    const cs = getComputedStyle(pm);
+    return { image: cs.backgroundImage, fontSize: cs.fontSize, lineHeight: cs.lineHeight };
+  })()`);
+  assert.ok(ruled, '暖笺：找不到可见的正文栏');
+  assert.ok(/repeating-linear-gradient/.test(ruled.image), `暖笺正文栏应织横线，实得 ${ruled.image}`);
+  assert.ok(/rgba\(31, 75, 120/.test(ruled.image), `暖笺横线应取主题色（rgba(31, 75, 120 …)）：${ruled.image}`);
+  // 横线间距必须由字号 × 行高派生（改排版参数就跟上），不能是写死的像素
+  const fs = parseFloat(ruled.fontSize);
+  const lh = parseFloat(ruled.lineHeight);
+  const pitch = lh || fs * 1.9;
+  const derived = new RegExp(`${Math.round(fs)}px|${pitch.toFixed(2)}|${Math.round(pitch)}`).test(ruled.image);
+  assert.ok(
+    derived,
+    `暖笺横线间距应随字号(${ruled.fontSize})行高(${ruled.lineHeight})变化，实得 ${ruled.image}`,
+  );
+  console.log(`通过 8c：暖笺横线在正文栏内，间距派生自 ${ruled.fontSize} × ${ruled.lineHeight}`);
+
   // —— 8. 收尾回默认 + 无异常 ——
   await until(() => main.evaluate(`[...document.querySelectorAll('.writer')].some(w => w.getClientRects().length > 0) || !!document.querySelector('.bookshelf')`), '重载后页面未就绪');
   assert.deepEqual(errors, [], `运行期出现未捕获前端异常：${JSON.stringify(errors)}`);

@@ -38,6 +38,21 @@ export interface ThemeSwatch {
   accent: string;
 }
 
+/**
+ * 纸面装饰层（1.8.0 新增，用户 2026-12-11 提的「底图」需求）。
+ *
+ * 只作用于编辑区，可整体开关（外观页「纸张装饰」），默认开：
+ * - fiber：纸纹肌理（宣纸帘纹 / 纤维竖向排列）
+ * - ruled：横线纸（线与正文行对齐，行高字号改了自动跟随）
+ * - scan ：扫描线（终端 CRT 观感）
+ * - glow ：暖光衰减（烛光从顶部透下来的过渡）
+ *
+ * 为什么放在主题上而不是给用户一个「选图案」的独立功能：这些图案是**主题的一部分定义**
+ * （宣纸没有帘纹就不像宣纸），所以和色槽一起写在主题里；用户能做的只是整体开/关。
+ * 没有这个字段的主题 = 纸面保持纯净（不织任何图案），不是漏配。
+ */
+export type ThemeDecoKind = "fiber" | "ruled" | "scan" | "glow";
+
 export interface ThemeMeta {
   id: ThemeId;
   /** 中文名（设置外观页选择器显示） */
@@ -48,6 +63,8 @@ export interface ThemeMeta {
   mode: ThemeMode;
   /** 色板预览 */
   swatch: ThemeSwatch;
+  /** 纸面装饰层；省略 = 无装饰（纸面纯净） */
+  deco?: ThemeDecoKind;
 }
 
 /** 十套主题清单（顺序 = 设置页展示顺序：先 5 浅后 5 深） */
@@ -63,6 +80,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "xuan-paper", name: "宣纸", desc: "哑光纸 · 朱砂印", mode: "light",
     swatch: { paper: "#f8f3e8", card: "#f8f3e8", text: "#262019", accent: "#a8352a" },
+    deco: "fiber",
   },
   {
     id: "celadon", name: "青瓷", desc: "青釉冰裂 · 深青", mode: "light",
@@ -71,6 +89,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "warm-note", name: "暖笺", desc: "米黄横线 · 荧光笔", mode: "light",
     swatch: { paper: "#fffaea", card: "#fffdf4", text: "#2c2417", accent: "#1f4b78" },
+    deco: "ruled",
   },
   {
     id: "graphite", name: "石墨", desc: "代码编辑器 · 扁平深灰", mode: "dark",
@@ -79,6 +98,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "black-crystal", name: "终端", desc: "黑底荧光绿 · 黑客", mode: "dark",
     swatch: { paper: "#080908", card: "#0c0e0c", text: "#dff7e4", accent: "#33ff6a" },
+    deco: "scan",
   },
   {
     id: "deep-night", name: "溟夜", desc: "夜与月 · 月光冷白", mode: "dark",
@@ -87,6 +107,7 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "candle-night", name: "烛夜", desc: "烛光 · 暖棕衰减", mode: "dark",
     swatch: { paper: "#21160f", card: "#2b1d12", text: "#f0e8dc", accent: "#f2883c" },
+    deco: "glow",
   },
   {
     id: "frost-dawn", name: "极夜", desc: "极光青紫 · 双色", mode: "dark",
@@ -364,6 +385,11 @@ export interface Appearance {
   gridLine: GridLineStyle;
   /** 网格线颜色；空串 = 用默认色 */
   gridColor: string;
+  /**
+   * 纸面装饰层开关（1.8.0）：主题自带的底图（宣纸帘纹 / 暖笺横线 / 终端扫描线 / 烛夜暖光）是否显示。
+   * 默认开 —— 这些图案是主题气质的一部分；关掉则所有主题的编辑区都回到纯净纸面。
+   */
+  paperDeco: boolean;
 }
 
 /**
@@ -382,6 +408,7 @@ const DEFAULT_APPEARANCE: Appearance = {
   highlightNames: { ...HIGHLIGHT_DEFAULT_NAMES },
   gridLine: "none",
   gridColor: "",
+  paperDeco: true,
 };
 
 function read(): Appearance {
@@ -406,7 +433,18 @@ function read(): Appearance {
       raw.gridLine === "solid" || raw.gridLine === "dashed" ? raw.gridLine : "none";
     const gridColor =
       typeof raw.gridColor === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.gridColor) ? raw.gridColor : "";
-    const result: Appearance = { themeId, mode, highlightTheme, highlightNames: names, gridLine, gridColor };
+    // 纸面装饰层：1.7.x 及更早的数据里没有这个字段 —— 缺省按「开」处理，
+    // 否则老用户升级后主题气质会静默少一半（且他没有任何地方能发现是这里关了）。
+    const paperDeco = raw.paperDeco !== false;
+    const result: Appearance = {
+      themeId,
+      mode,
+      highlightTheme,
+      highlightNames: names,
+      gridLine,
+      gridColor,
+      paperDeco,
+    };
     // 迁移 / 收敛结果立即落盘：否则 1.6.x 的 {mode:"dark"} 会一直留在 localStorage 里，
     // 每次启动都重算一遍，且外部（其它窗口 / QA / 备份）读到的仍是旧结构。
     // 只在内容确实变了时写，避免每次启动都产生一次无意义的 storage 事件。
@@ -435,6 +473,7 @@ export function setAppearance(patch: {
   highlightNames?: Partial<Record<HighlightKey, string>>;
   gridLine?: GridLineStyle;
   gridColor?: string;
+  paperDeco?: boolean;
 }): Appearance {
   current = { ...current, ...patch, highlightNames: { ...current.highlightNames } };
   // mode 永远跟 themeId 走（防外部旧调用残留不一致）
@@ -511,6 +550,9 @@ export function applyAppearance(): void {
   }
   set("--grid-color", current.gridColor || gridDefaultColor(current.themeId));
   set("--grid-style", current.gridLine);
+  // 纸面装饰层（1.8.0）：只写一个开关属性，图案本身在 styles.css 的主题块里（--deco-* 变量）。
+  // 这样换肤 / 开关装饰各走各的通道，不会互相覆盖，也不需要 JS 拼渐变字符串。
+  root.dataset.paperDeco = current.paperDeco ? "on" : "off";
   refreshGrid();
 }
 

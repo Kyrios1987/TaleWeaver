@@ -581,11 +581,39 @@ export default function SettingsModal({
                   </p>
                 </section>
 
+                {/* 1.8.0：纸面装饰层（主题自带底图）总开关 */}
+                <section className="tw-set-sec">
+                  <h3>纸张装饰</h3>
+                  <div className="tw-row">
+                    <span className="tw-row-label">底图</span>
+                    <div className="tw-seg">
+                      {(
+                        [
+                          [true, "显示"],
+                          [false, "关闭"],
+                        ] as [boolean, string][]
+                      ).map(([v, label]) => (
+                        <button
+                          key={String(v)}
+                          className={`tw-seg-btn${appearance.paperDeco === v ? " active" : ""}`}
+                          onClick={() => setAppearance({ paperDeco: v })}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="tw-set-hint">
+                    主题自带的纸面底图：宣纸的帘纹、暖笺的横线（跟着字号行高走）、终端的扫描线、烛夜的暖光衰减；其余主题是纯净纸面。
+                    只在编辑器内显示，导出一律不带。
+                  </p>
+                </section>
+
                 {/* 1.5.0 A13：外观恢复默认归外观页自己管，不再混在「清缓存」里 */}
                 <section className="tw-set-sec">
                   <h3>恢复默认</h3>
                   <p className="tw-set-hint">
-                    把背景主题、高亮配色方案、各色命名、网格线全部恢复出厂；不影响作品正文与排版参数。
+                    把背景主题、高亮配色方案、各色命名、网格线、纸张装饰全部恢复出厂；不影响作品正文与排版参数。
                   </p>
                   <div className="tw-row">
                     <button
@@ -593,7 +621,7 @@ export default function SettingsModal({
                       onClick={() =>
                         ask({
                           title: "恢复默认外观",
-                          message: "确定把主题、高亮配色与命名、网格线全部恢复默认？你自定义过的外观会被覆盖。",
+                          message: "确定把主题、高亮配色与命名、网格线、纸张装饰全部恢复默认？你自定义过的外观会被覆盖。",
                           confirmText: "恢复默认",
                           danger: false,
                           onConfirm: () => {
