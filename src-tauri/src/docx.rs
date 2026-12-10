@@ -143,12 +143,44 @@ struct Block {
     runs: Vec<Run>,
 }
 
+/// 转义成 XML 文本/属性可用的串。
+///
+/// 顺手剔除 XML 1.0 的 Char 产生式不允许的字符：正文是用户粘贴进来的，
+/// 从 Word / PDF / 网页复制常带 U+000B（软换行）、U+000C（分页），偶尔还有
+/// U+0001–U+0008 这类旧编码残留。它们写进 document.xml 会让整份 docx
+/// **不是 well-formed XML** —— Word 只会报「文件已损坏，无法打开」，而不是丢一段字。
+/// 放在这个唯一出口上，正文、剧本、标题、属性名一律覆盖到。
+/// （`\t` / `\n` / `\r` 合法，不在剔除范围内。）
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
+    let clean: String = s.chars().filter(|c| !is_xml_illegal(*c)).collect();
+    clean
+        .replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
         .replace('\'', "&apos;")
+}
+
+/// XML 1.0 不允许的控制字符（不含 `\t` `\n` `\r`）。
+fn is_xml_illegal(c: char) -> bool {
+    matches!(c, '\u{0}'..='\u{8}' | '\u{b}' | '\u{c}' | '\u{e}'..='\u{1f}' | '\u{fffe}' | '\u{ffff}')
+}
+
+/// 把一段文字写成 `<w:t>` 序列。
+///
+/// 换行必须转 `<w:br/>`：`<w:t>` 里的 `\n` 会被 Word 当空白吞掉。
+/// U+000B（Word 的软换行）按换行处理，`\r\n` 归一成一个换行。
+fn write_text(out: &mut String, text: &str) {
+    let normalized = text.replace("\r\n", "\n").replace('\r', "\n").replace('\u{b}', "\n");
+    for (i, segment) in normalized.split('\n').enumerate() {
+        if i > 0 {
+            out.push_str("<w:br/>");
+        }
+        if segment.is_empty() {
+            continue;
+        }
+        out.push_str(&format!("<w:t xml:space=\"preserve\">{}</w:t>", xml_escape(segment)));
+    }
 }
 
 // 从后端 nodes 解析出正文块；写作辅助 marks 一律丢弃
@@ -238,7 +270,7 @@ fn write_paragraph(out: &mut String, block: &Block, typo: Option<&Typography>) {
 fn write_body_run(out: &mut String, run: &Run, typo: &Typography) {
     out.push_str("<w:r>");
     out.push_str(&typo.body_rpr(run.bold, run.italic));
-    out.push_str(&format!("<w:t xml:space=\"preserve\">{}</w:t>", xml_escape(&run.text)));
+    write_text(out, &run.text);
     out.push_str("</w:r>");
 }
 
@@ -249,7 +281,9 @@ fn write_heading(out: &mut String, level: usize, text: &str) {
         2 => "Heading2",
         _ => "Heading3",
     };
-    out.push_str(&format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>", xml_escape(text)));
+    out.push_str(&format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r>"));
+    write_text(out, text);
+    out.push_str("</w:r></w:p>");
 }
 
 fn write_run(out: &mut String, run: &Run, heading: bool) {
@@ -264,7 +298,7 @@ fn write_run(out: &mut String, run: &Run, heading: bool) {
         }
         out.push_str("</w:rPr>");
     }
-    out.push_str(&format!("<w:t xml:space=\"preserve\">{}</w:t>", xml_escape(&run.text)));
+    write_text(out, &run.text);
     out.push_str("</w:r>");
 }
 
@@ -274,13 +308,13 @@ fn page_break(out: &mut String) {
 
 // 封面页：书名 + 作者（作者为空则省略作者行）
 fn write_cover(out: &mut String, title: &str, author: Option<&str>) {
-    out.push_str("<w:p><w:pPr><w:spacing w:before=\"2400\"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val=\"72\"/></w:rPr><w:t xml:space=\"preserve\">");
-    out.push_str(&xml_escape(title));
-    out.push_str("</w:t></w:r></w:p>");
+    out.push_str("<w:p><w:pPr><w:spacing w:before=\"2400\"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val=\"72\"/></w:rPr>");
+    write_text(out, title);
+    out.push_str("</w:r></w:p>");
     if let Some(a) = author.filter(|a| !a.trim().is_empty()) {
-        out.push_str("<w:p><w:pPr><w:spacing w:before=\"240\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"28\"/></w:rPr><w:t xml:space=\"preserve\">");
-        out.push_str(&xml_escape(a.trim()));
-        out.push_str("</w:t></w:r></w:p>");
+        out.push_str("<w:p><w:pPr><w:spacing w:before=\"240\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"28\"/></w:rPr>");
+        write_text(out, a.trim());
+        out.push_str("</w:r></w:p>");
     }
 }
 
@@ -936,6 +970,95 @@ mod typography_export {
         assert!(xml.contains(r#"<w:pPr><w:jc w:val="right"/><w:spacing w:before="120" w:after="120"/></w:pPr><w:r><w:t xml:space="preserve">切黑</w:t></w:r></w:p>"#), "{xml}");
         assert!(xml.contains(r#"<w:pPr><w:ind w:leftChars="200"/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">（停顿）</w:t></w:r></w:p>"#), "{xml}");
         assert!(!xml.contains("w:line="));
+    }
+}
+
+// 回归护栏：粘自 Word / PDF 的正文常带控制字符（U+000B 软换行、U+000C 分页、
+// U+0001–U+0008 旧编码残留），它们不是合法 XML 字符，混进 document.xml 会让
+// 整份 docx 变成「无法打开的文件」——不是丢一段字，是文件直接报废。
+#[cfg(test)]
+mod xml_safety {
+    use super::*;
+
+    fn has_illegal(s: &str) -> Option<char> {
+        s.chars().find(|c| is_xml_illegal(*c))
+    }
+
+    /// 真拿 XML 解析器过一遍：标签闭合 / 嵌套顺序错了会 Err。
+    /// （注意它不校验字符范围，控制字符由 has_illegal 单独兜。）
+    fn is_well_formed(xml: &str) -> bool {
+        use quick_xml::events::Event;
+        use quick_xml::Reader;
+        let mut reader = Reader::from_str(xml);
+        let mut buf = Vec::new();
+        loop {
+            match reader.read_event_into(&mut buf) {
+                Ok(Event::Eof) => return true,
+                Ok(_) => {}
+                Err(_) => return false,
+            }
+            buf.clear();
+        }
+    }
+
+    #[test]
+    fn escape_strips_illegal_chars_only() {
+        // 不合法：U+0001、U+000C；U+000B 交给 write_text 当换行，这里只做剔除
+        assert_eq!(xml_escape("甲\u{1}乙\u{c}丙\u{b}丁"), "甲乙丙丁");
+        // 合法控制字符不能误伤：制表符与换行必须原样留着
+        assert_eq!(xml_escape("a\tb\nc"), "a\tb\nc");
+        // 转义本身照旧
+        assert_eq!(xml_escape("<&>\"'"), "&lt;&amp;&gt;&quot;&apos;");
+    }
+
+    #[test]
+    fn write_text_turns_line_breaks_into_br() {
+        let mut out = String::new();
+        write_text(&mut out, "甲\n乙\r\n丙\u{b}丁");
+        assert!(!out.contains('\n'), "裸换行会被 Word 吞掉：{out}");
+        assert_eq!(out.matches("<w:br/>").count(), 3, "{out}");
+        for word in ["甲", "乙", "丙", "丁"] {
+            assert!(out.contains(word), "缺 {word}：{out}");
+        }
+        // 空行（连续两个换行）不能塌掉
+        let mut blank = String::new();
+        write_text(&mut blank, "上\n\n下");
+        assert_eq!(blank.matches("<w:br/>").count(), 2, "{blank}");
+    }
+
+    #[test]
+    fn document_xml_survives_pasted_control_chars() {
+        let secs = vec![Section {
+            group: None,
+            title: "第一章".into(),
+            document: serde_json::json!({"nodes":[
+                {"type":"paragraph","content":[{"text":"第一行\u{1}带残留"}]},
+                {"type":"paragraph","content":[{"text":"上一段\u{b}下一行\u{c}"}]}
+            ]}),
+        }];
+        let xml = build_document_xml(&secs, "书", Some("作\u{2}者"), true, false, None);
+        assert_eq!(has_illegal(&xml), None, "document.xml 含非法 XML 字符");
+        assert!(is_well_formed(&xml), "document.xml 不是 well-formed XML");
+        // 软换行成了真换行
+        assert!(xml.contains("上一段"), "{xml}");
+        assert!(xml.contains("<w:br/>"), "U+000B 应转成换行：{xml}");
+        // 封面标题/作者同样不能带非法字符
+        assert!(!xml.contains("作\u{2}者"));
+        assert!(xml.contains("作者"));
+    }
+
+    #[test]
+    fn script_xml_survives_pasted_control_chars() {
+        use crate::script::{Line, Role};
+        let lines = vec![
+            Line { role: Role::Meta, text: "布景\u{c}：客厅".into() },
+            Line { role: Role::Action, text: "他推门\u{1}".into() },
+        ];
+        let sections = vec![(None, "第1场".to_string(), lines)];
+        let xml = build_script_xml(&sections, "剧本\u{2}", None, false, false, None);
+        assert_eq!(has_illegal(&xml), None, "剧本 document.xml 含非法 XML 字符");
+        assert!(is_well_formed(&xml), "剧本 document.xml 不是 well-formed XML");
+        assert!(xml.contains("布景：客厅"), "{xml}");
     }
 }
 
