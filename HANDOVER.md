@@ -9,11 +9,12 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前已发布到 1.8.5**（`release/TaleWeaver-Setup-1.8.5.exe` + `release/portable-1.8.5/` + `release/TaleWeaver-Portable-1.8.5.zip` + `release/RELEASE-NOTES-1.8.5.md`）；1.8.4 及更早的产物已挪进 `..\taleweaver-release-archive\`。
+**当前已发布到 1.8.6**（`release/TaleWeaver-Setup-1.8.6.exe` + `release/portable-1.8.6/` + `release/TaleWeaver-Portable-1.8.6.zip` + `release/RELEASE-NOTES-1.8.6.md`）；1.8.5 及更早的产物已挪进 `..\taleweaver-release-archive\`。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
 1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
 1.8.4 把 AI 助手推到「能用得像样」：对话改流式（SSE 增量 + 停止）、会话按书落 SQLite（不再是 localStorage）、四个预设问题、资料合并的 id 护栏、上下文预算可在设置里调；顺带修了 `details()` 排序不带卷序导致章节目录乱序、AI 认错「上一章」的真 bug。外观与依赖仍未动。
 1.8.5 回到 AI 面板的四个「该有而没做」：正文选中一段右键就能递给它、上下文摘要行点开看明细、会话能改名能搜、预设跟着章节位置换；另加两条维护者向整理（`tests/artifacts` 不再入 git、CHANGELOG 拆成按版本）。外观、数据格式、依赖仍未动。
+1.8.6 是「把话说全」：一致性检查不再截断（按段落切段逐段送检）且改为手动触发、读流失败给可读错误；大纲树上的批注/伏笔/状态可右键删除；并排多份纲不再被压扁（`flex: 0 0 auto`）；脑图/大纲画布跟主题、独立窗导图随尺寸重建；批注圆点与状态角标扩到 14px 热区；五处长文本 AI 请求补上 `timeoutMs`，并新增 `POST /projects/{id}/documents/{doc}/ai-chat`（加法，旧路由不动）。
 §7 的 P0 已清空，剩下的是 P1 三条已知限制（明确接受不修）+P2 技术债。
 
 ---
