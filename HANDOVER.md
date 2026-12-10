@@ -9,9 +9,11 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前已发布到 1.8.3**（`release/TaleWeaver-Setup-1.8.3.exe` + `release/portable-1.8.3/` + `release/TaleWeaver-Portable-1.8.3.zip` + `release/RELEASE-NOTES-1.8.3.md`）。
+**当前代码在 1.8.4**（`package.json` / `tauri.conf.json` / `Cargo.toml` 三处已改，安装包尚未打——1.8.4 只有 exe 冒烟，见 §7 P0）。
+已发布的最后一个版本是 **1.8.3**（`release/TaleWeaver-Setup-1.8.3.exe` + `release/portable-1.8.3/` + `release/TaleWeaver-Portable-1.8.3.zip` + `release/RELEASE-NOTES-1.8.3.md`）。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
 1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
+1.8.4 把 AI 助手推到「能用得像样」：对话改流式（SSE 增量 + 停止）、会话按书落 SQLite（不再是 localStorage）、四个预设问题、资料合并的 id 护栏、上下文预算可在设置里调；顺带修了 `details()` 排序不带卷序导致章节目录乱序、AI 认错「上一章」的真 bug。外观与依赖仍未动。
 §7 的 P0 已清空，剩下的是 P1 三条已知限制（明确接受不修）+P2 技术债。
 
 ---
@@ -37,7 +39,7 @@ Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite）
 & $node tests\run.mjs
 # 主题一致性（10 套 × 4 槽 swatch + 10 条网格兜底 + 5 套纸面装饰）
 & $node tests\check-theme-consistency.mjs
-# Rust 单测（148 passed / 1 ignored）
+# Rust 单测（153 passed / 1 ignored）
 cd src-tauri; cargo test --quiet
 # 前端产物 + 桌面壳
 & $node node_modules\vite\bin\vite.js build
@@ -116,7 +118,7 @@ cargo run --example context_packet -- 'D:\某个空目录\tw-fixture'
 
 | 闸 | 命令 | 当前值 |
 | --- | --- | --- |
-| Rust 单测 | `cd src-tauri; cargo test --quiet` | **148 passed / 0 failed / 1 ignored**（`store.rs` 里那条显式 ignore 由进程退出测试跑；1.8.3 新增 5 条，其中一条是 `ai_context` 路由级端到端） |
+| Rust 单测 | `cd src-tauri; cargo test --quiet` | **153 passed / 0 failed / 1 ignored**（`store.rs` 里那条显式 ignore 由进程退出测试跑；1.8.3 加 5 条，1.8.4 加 1 条预算夹取用例） |
 | 前端回归 | `node tests/run.mjs` | **35 + 10 assertions passed**（静态不变量 / 脑图判定链路 / planning 增量提交 / 关窗握手） |
 | 类型 | `node node_modules/typescript/bin/tsc --noEmit` | 0 错误 |
 | 主题一致性 | `node tests/check-theme-consistency.mjs` | 10 套 × 4 槽 + 10 条网格兜底 + 装饰 5 套，逐条相等 |
@@ -182,7 +184,20 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 
 踩坑记一笔：`json!({ (expr): value })` 这种「表达式当 key」的写法在本项目里写进去的 key 读不回来（测试就死在这），要用 `serde_json::Map` 显式插。
 
----
+### 5.3 1.8.4 做了什么（代码已到 1.8.4，安装包尚未打）
+
+| 改动 | 落在哪 | 提交 |
+| --- | --- | --- |
+| 对话改流式：SSE 逐 `data:` 行解析 → `StreamEvent::{Delta, Done, Failed}` 事件 | `ai.rs::chat_stream` + `client.ts::aiChatStream`（`listen` 接事件、`aiChatCancel` 停止） | `7e59c50` |
+| 会话按书落库（`ai_chats` 表，最近 30 条），不再用 localStorage | `store.rs` + `service.rs` + `AiPanel.tsx` | `5dc99c9` |
+| 四个预设问题：点一下填进输入框（不直接发） | `AiPanel.tsx` 的 `PRESETS` | `bc4c7a8` |
+| 资料合并撞 id 时换新 id、不覆盖用户条目 | `api/planning.ts` + `tests/planning-merge-184.test.mjs` | `bc4c7a8` |
+| 写前上下文预算可在设置里调（2000–120000，null=默认 8000） | `AiConfig.context_budget` + `Options::from_budget` + 设置页「AI 接入」输入框 | `8fc2843` / `718f3aa` |
+| **修 `details()` 排序不带卷序**（撞号后由随机 uuid 兜底 → 目录乱序、AI 上一章认错） | `store.rs::details()`：`coalesce(g.sort_order, MAX), d.sort_order, d.id` | `8fc2843` |
+
+**1.8.4 里没做的**：面板窗口「选中正文 → 添加到对话」（跨窗选区投递要动编辑器选区事件 + 面板队列，留 1.8.5，见 §7 P2 第 15 条）。
+
+那个排序 bug 值得记一笔：**是测试自己抖出来的**。`ai_context_route_assembles_hits_from_the_project` 连跑 5 次 3 次失败，插 probe 打印文档顺序才看清——`sort_order` 是卷内计数，不同卷撞号后靠随机 id 定序，于是 prev 有时落在空的「第一卷-第一章」上。修完连跑 5 次全绿。以后遇到「偶发」的用例，先怀疑 order by 有没有兜底键。
 
 ---
 
@@ -208,6 +223,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **v1.8.1** 的三件事已完成：三处版本号 → CHANGELOG「未发布」段收敛成终稿 → Setup / portable / zip 三产物 + release note。
 - **v1.8.2** 的三件事已完成：版本号 → 新增 `## 1.8.2` 段 → 三产物 + release note（剔除了标「维护者信息」的段落）。
 - **v1.8.3** 的三件事已完成：三处版本号 → `## 1.8.3` 段 → 三产物 + `RELEASE-NOTES-1.8.3.md`（剔除了标「维护者信息」那段）；1.8.2 的产物已挪进 `..\taleweaver-release-archive\`，`release/` 下只留最新一版。
+- **1.8.4 的安装包还没打**：三处版本号已是 1.8.4，`cargo build --release` 出来的 exe 冒烟通过（页脚 `TaleWeaver · 故事编织者 v1.8.4`），但 `release/` 下仍是 1.8.3 的三件套。打之前先跑 `node node_modules/@tauri-apps/cli/tauri.js build`（§2.3），打完记得把 1.8.3 的产物挪进 `..\taleweaver-release-archive\`。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
@@ -232,7 +248,8 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
     以后一次性脚本用 `diag-` / `probe-` 前缀，别用点号（点号文件在资源管理器里默认隐藏，也不进 glob）。
 15. **上下文注入还停在「前端递 system」这一层**（1.8.3 遗留）。`ai.rs::chat()` 仍是纯管道，`ai_context` 只被 `Writer` / `PanelWindow` 主动调用；
     这意味着一日后端自己发起的请求（批量、定时、其他窗）不会自动带上下文。根治是把 `for_document` 的调用收进 `ai.rs`，但那要先给 `chat()` 加「作品 + 章节」参数，属契约变更。
-16. **上下文包没有「用户可调」的口子**：预算 8000 / 角色上限 8 / 设定上限 10 都写死在 `Options::default()`。要做成设置项得先定 UI（放设置页还是面板齿轮）。
+16. ~~**上下文包没有「用户可调」的口子**~~ → **已在 1.8.4 补**：`ai.json` 的 `contextBudget`（设置页「AI 接入」模型列表下方一个数字框，留空回默认 8000，后端夹到 2000–120000）。
+    角色上限 8 / 设定上限 10 仍写死在 `Options::default()`——这两个没给口子是有意的：它们是「一份上下文里塞几个人物」的密度参数，用户很难判断调大到底变好还是变贵。
 17. **`ai_context` 没有做 token 级记账**：按字符数装箱，中英混排时与模型的真实 token 有偏差（当前量级 <5%，还没到需要精算的时候）。
 
 ### P3 — 产品向（用户提过、还没做）
