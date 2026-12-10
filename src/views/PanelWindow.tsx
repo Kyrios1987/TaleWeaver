@@ -19,6 +19,7 @@ import {
   joinedText,
 } from "../components/panels";
 import OutlineStudio from "../components/panels/OutlineStudio";
+import type { AiContextBlock } from "../api/client";
 import type { Marker, Planning, ProjectDetails } from "../types";
 import { applyTypography, followExternalAppearance, normalizeTypography } from "../theme";
 import { useMaximized, windowRootClass } from "../useMaximized";
@@ -36,6 +37,7 @@ export default function PanelWindow({ projectId, tool }: Props) {
   const [planning, setPlanning] = useState<Planning>({});
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [context, setContext] = useState("");
+  const [ctxBlocks, setCtxBlocks] = useState<AiContextBlock[]>([]);
   // 写作窗当前在写哪一章（它把章 id 写进 localStorage；跨窗切章靠 storage 事件同步，
   // 供灵感箱的钉住区与「锚到本章」使用）
   const [curDoc, setCurDoc] = useState<string | null>(() =>
@@ -84,7 +86,7 @@ export default function PanelWindow({ projectId, tool }: Props) {
       void api
         .aiContext(projectId, curDoc)
         .then((r) => {
-          if (!cancelled) setContext(r.text);
+          if (!cancelled) { setContext(r.text); setCtxBlocks(r.blocks ?? []); }
         })
         .catch(() => {});
     } else {
@@ -236,6 +238,7 @@ export default function PanelWindow({ projectId, tool }: Props) {
         {tool === "ai" && details && (
           <AiPanel
             context={context}
+            contextBlocks={ctxBlocks}
             projectId={projectId}
             groups={details.groups}
             documents={details.documents}

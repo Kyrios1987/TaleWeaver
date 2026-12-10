@@ -86,6 +86,9 @@ pub struct Block {
     pub id: &'static str,
     pub title: String,
     pub text: String,
+    /// 1.8.5：这块里具体装了谁（角色名 / 设定路径），给面板做「引用可追溯」。
+    /// 只带名字不带正文——面板要的是「凭什么这么说」，不是再读一遍内容。
+    pub items: Vec<String>,
 }
 
 impl Block {
@@ -393,6 +396,7 @@ pub fn build(
             Block {
                 id: "chapter-outline",
                 title: "本章章纲".into(),
+                items: Vec::new(),
                 text: head(chapter_outline.trim(), opts.chapter_outline_cap),
             },
         ));
@@ -403,6 +407,7 @@ pub fn build(
             Block {
                 id: "prev-tail",
                 title: "上一章结尾".into(),
+                items: Vec::new(),
                 text: tail_paragraphs(prev_tail.trim(), opts.prev_tail_chars, 3),
             },
         ));
@@ -433,6 +438,7 @@ pub fn build(
             Block {
                 id: "characters",
                 title: format!("出场角色（命中 {} 人）", hit_chars.len()),
+                items: hit_chars.iter().map(|c| c.name.clone()).collect(),
                 text,
             },
         ));
@@ -454,6 +460,7 @@ pub fn build(
             Block {
                 id: "settings",
                 title: format!("相关设定（命中 {} 条）", hit_settings.len()),
+                items: hit_settings.iter().map(|s| s.path.clone()).collect(),
                 text,
             },
         ));
@@ -464,6 +471,7 @@ pub fn build(
             Block {
                 id: "chapter-text",
                 title: "本章正文（当前稿）".into(),
+                items: Vec::new(),
                 text: head_tail(chapter_text, opts.budget_chars / 2),
             },
         ));
@@ -474,6 +482,7 @@ pub fn build(
             Block {
                 id: "book-outline",
                 title: "总纲".into(),
+                items: Vec::new(),
                 text: head(book_outline.trim(), opts.book_outline_cap),
             },
         ));

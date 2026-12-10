@@ -262,7 +262,7 @@ impl Service {
                     "text": packet.render(),
                     "stats": packet.stats,
                     "blocks": packet.blocks.iter()
-                        .map(|block| json!({ "id": block.id, "title": block.title, "chars": block.chars() }))
+                        .map(|block| json!({ "id": block.id, "title": block.title, "chars": block.chars(), "items": block.items }))
                         .collect::<Vec<_>>(),
                 }))
             }

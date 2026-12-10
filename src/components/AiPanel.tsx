@@ -9,6 +9,7 @@ import { errText } from "../errors";
 import { onAskAi } from "../api/sync";
 import { htmlToText, normalizeOutline } from "../outline";
 import { joinedText } from "./panels/shared";
+import type { AiContextBlock } from "../api/client";
 import type { DocumentSummary, ManuscriptGroup, Marker, OutlineTreeNode, Planning } from "../types";
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   context?: string;
   /** 底座包的一句话概况（命中几个角色 / 几条设定 / 占了多少预算），只用于界面提示 */
   contextSummary?: string;
+  /** 1.8.5：上下文包的块清单（含命中名单），摘要行可展开查看 */
+  contextBlocks?: AiContextBlock[];
   projectId?: string;
   groups?: ManuscriptGroup[];
   documents?: DocumentSummary[];
@@ -100,6 +103,7 @@ function saveChats(list: Chat[]) {
 export default function AiPanel({
   context,
   contextSummary,
+  contextBlocks = [],
   projectId,
   groups = [],
   documents = [],
@@ -120,6 +124,8 @@ export default function AiPanel({
   const [tip, setTip] = useState("");
   // 1.8.5：正文右键送来的选段（挂成引用，发送时拼进用户消息）
   const [quote, setQuote] = useState<{ text: string; source: string } | null>(null);
+  // 1.8.5：摘要行展开（列出这一问到底带了哪几个人、哪几条设定）
+  const [showCtx, setShowCtx] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   // 1.5.0 C8：范围与「互联网」是同一件事，只留一个 state，避免两处不同步
   const [scope, setScope] = useState<"full" | "chapter" | "internet">("full");
@@ -435,7 +441,33 @@ export default function AiPanel({
 
       {!available && <div className="mibi-note">{aiTip || "请到 顶栏「设置」→「AI 接入」添加模型并填写 API Key"}</div>}
       {tip && <div className="mibi-note">{tip}</div>}
-      {contextSummary && <div className="mibi-hint">{contextSummary}</div>}
+      {(contextSummary || contextBlocks.length > 0) && (
+        <div className="mibi-ctx">
+          <button
+            className="mibi-hint mibi-ctx-toggle"
+            onClick={() => setShowCtx((v) => !v)}
+            disabled={contextBlocks.length === 0}
+            title={contextBlocks.length ? "展开看看这一问带了哪些资料" : undefined}
+          >
+            {contextBlocks.length > 0 && <span>{showCtx ? "▾" : "▸"}</span>}
+            {contextSummary ?? "上下文"}
+          </button>
+          {showCtx && (
+            <div className="mibi-ctxlist">
+              {contextBlocks.map((b) => (
+                <div key={b.id} className="mibi-ctxrow">
+                  <div className="mibi-ctxrow-head">
+                    <span className="mibi-ctxrow-title">{b.title}</span>
+                    <span className="mibi-ctxrow-chars">{b.chars} 字</span>
+                  </div>
+                  {b.items.length > 0 && <div className="mibi-ctxrow-items">{b.items.join("、")}</div>}
+                </div>
+              ))}
+              {contextBlocks.length === 0 && <div className="mibi-ctxrow-items">这一问还没攒出上下文。</div>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mibi-body" ref={listRef}>
         {messages.length === 0 && (

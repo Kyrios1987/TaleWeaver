@@ -3,7 +3,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../api/client";
-import type { AiContextStats } from "../api/client";
+import type { AiContextBlock, AiContextStats } from "../api/client";
 import { docNodes, fromBackend, normalizeRuns, toBackend } from "../document";
 import { HIGHLIGHT_KEYS, recoverPairInTransaction, type HighlightKey } from "../marks";
 import {
@@ -2287,10 +2287,13 @@ export default function Writer({
   // 「编辑器里还没落盘的最新稿」带过去。旧实现是平铺全书角色+设定、正文 3000 字截断。
   const [aiContext, setAiContext] = useState("");
   const [aiContextStats, setAiContextStats] = useState<AiContextStats | null>(null);
+  // 1.8.5：上下文包的块清单（含命中名单），面板拿来做「引用可追溯」
+  const [aiContextBlocks, setAiContextBlocks] = useState<AiContextBlock[]>([]);
   useEffect(() => {
     if (!currentDoc) {
       setAiContext("");
       setAiContextStats(null);
+      setAiContextBlocks([]);
       return;
     }
     // 剧本卡片按「人物：台词」给文本，普通正文按段落给
@@ -2308,6 +2311,7 @@ export default function Writer({
           if (cancelled) return;
           setAiContext(r.text);
           setAiContextStats(r.stats);
+          setAiContextBlocks(r.blocks ?? []);
         })
         .catch(() => {});
     }, 600);
@@ -3134,6 +3138,7 @@ export default function Writer({
                       ? `上下文 ${aiContextStats.charactersHit}/${aiContextStats.charactersTotal} 角色 · ${aiContextStats.settingsHit}/${aiContextStats.settingsTotal} 设定 · ${aiContextStats.used} 字`
                       : undefined
                   }
+                  contextBlocks={aiContextBlocks}
                   projectId={projectId}
                   groups={details.groups}
                   documents={details.documents}

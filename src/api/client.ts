@@ -28,6 +28,8 @@ export interface AiContextBlock {
   id: string;
   title: string;
   chars: number;
+  /** 1.8.5：这块里具体装了谁（角色名 / 设定路径），空数组＝这块没有名单可列 */
+  items: string[];
 }
 
 export interface AiContextStats {
