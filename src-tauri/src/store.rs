@@ -1951,6 +1951,11 @@ fn library_db(projects: &Path) -> Result<Connection> {
     CREATE TABLE IF NOT EXISTS installed_plugins (
         id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL, content TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS ai_chats (
+        book_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
+        messages TEXT NOT NULL, updated_at INTEGER NOT NULL,
+        PRIMARY KEY (book_id, id)
+    ) STRICT;
         INSERT OR IGNORE INTO planning_state VALUES (1, 0, '{}');")?;
     Ok(db)
 }
@@ -1973,8 +1978,90 @@ pub fn library_packs(projects: &Path) -> Result<Value> {
     Ok(json!(entries))
 }
 
-pub fn change_pack(projects: &Path, id: &str, expected: Option<i64>, pack: Option<&Value>) -> Result<Value> {
-    if !plugins::valid_pack_id(id) {
+/// AI 会话（1.8.4）：落库并跟书绑定。
+///
+/// 之前这份历史只存在 localStorage 里：清一次浏览器缓存就全没了，而且两台机器
+/// 各自一份。放 library.db 是因为它本来就在「库级」这一层，加一列 `book_id`
+/// 就能同时满足「跟书走」和「一次查询取回这本书的全部会话」。
+pub fn ai_chats(projects: &Path, book: &str) -> Result<Value> {
+    if !valid_id(book) {
+        return Err(Error::Invalid("作品标识无效"));
+    }
+    let db = library_db(projects)?;
+    let mut stmt = db.prepare(
+        "SELECT id, title, messages, updated_at FROM ai_chats WHERE book_id = ?1
+         ORDER BY updated_at DESC LIMIT 30",
+    )?;
+    let rows = stmt.query_map([book], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, i64>(3)?,
+        ))
+    })?;
+    let mut chats = Vec::new();
+    for row in rows {
+        let (id, title, messages, updated_at) = row?;
+        chats.push(json!({
+            "id": id,
+            "title": title,
+            "messages": serde_json::from_str::<Value>(&messages)?,
+            "updatedAt": updated_at,
+        }));
+    }
+    Ok(Value::Array(chats))
+}
+
+/// 写入/覆盖一条会话。`updated_at` 由后端给（前端时钟不可信，也不该让两台机器比时间）。
+pub fn save_ai_chat(projects: &Path, book: &str, id: &str, body: &Value) -> Result<Value> {
+    if !valid_id(book) || !valid_id(id) {
+        return Err(Error::Invalid("会话标识无效"));
+    }
+    let messages = &body["messages"];
+    if !messages.is_array() {
+        return Err(Error::Invalid("会话内容格式无效"));
+    }
+    let encoded = serde_json::to_string(messages)?;
+    // 单条会话上限：一部长篇的一轮问答通常几十 KB，2 MB 足够，也挡住误存整本书
+    if encoded.len() > 2 * 1024 * 1024 {
+        return Err(Error::Invalid("会话内容超过 2 MB 上限"));
+    }
+    let title = body["title"].as_str().unwrap_or("新对话").trim();
+    let title: String = title.chars().take(120).collect();
+    let updated_at = now_ms();
+    let db = library_db(projects)?;
+    db.execute(
+        "INSERT INTO ai_chats (book_id, id, title, messages, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(book_id, id) DO UPDATE SET title = ?3, messages = ?4, updated_at = ?5",
+        params![book, id, if title.is_empty() { "新对话" } else { &title }, encoded, updated_at],
+    )?;
+    // 只留最近的 30 条：跟以前 localStorage 的口径一致，避免库无限长
+    db.execute(
+        "DELETE FROM ai_chats WHERE book_id = ?1 AND id NOT IN
+         (SELECT id FROM ai_chats WHERE book_id = ?1 ORDER BY updated_at DESC LIMIT 30)",
+        [book],
+    )?;
+    Ok(json!({ "id": id, "updatedAt": updated_at }))
+}
+
+pub fn delete_ai_chat(projects: &Path, book: &str, id: &str) -> Result<Value> {
+    if !valid_id(book) || !valid_id(id) {
+        return Err(Error::Invalid("会话标识无效"));
+    }
+    let db = library_db(projects)?;
+    db.execute("DELETE FROM ai_chats WHERE book_id = ?1 AND id = ?2", params![book, id])?;
+    Ok(json!({ "ok": true }))
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+pub fn change_pack(projects: &Path, id: &str, expected: Option<i64>, pack: Option<&Value>) -> Result<Value> {    if !plugins::valid_pack_id(id) {
         return Err(Error::Invalid("资料包标识无效"));
     }
     let mut db = library_db(projects)?;
@@ -4186,5 +4273,60 @@ mod tests {
         assert!(serde_json::from_value::<StructureRequest>(json!({
             "mode": "rebuild", "rebuild": "purge", "groups": []
         })).is_err());
+    }
+
+    /// 1.8.4：AI 会话落库。三条要证的事——
+    /// ① 存下来的能原样读回（messages 是 JSON 数组，不能被压成字符串）；
+    /// ② **跟书绑定**：换一本书就读不到，这正是 localStorage 版本做不到的；
+    /// ③ 删除只删自己那条。
+    #[test]
+    fn ai_chats_are_scoped_to_book_and_roundtrip() {
+        let scratch = Scratch::new();
+        let book = new_id();
+        let other = new_id();
+        let chat = new_id();
+
+        save_ai_chat(
+            &scratch.0, &book, &chat,
+            &json!({
+                "title": "雾港灯语 · 设定问答",
+                "messages": [
+                    { "role": "user", "content": "巡夜人小屋在哪" },
+                    { "role": "assistant", "content": "灯塔区最里面" }
+                ]
+            }),
+        )
+        .unwrap();
+
+        let listed = ai_chats(&scratch.0, &book).unwrap();
+        assert_eq!(listed.as_array().unwrap().len(), 1);
+        assert_eq!(listed[0]["title"], "雾港灯语 · 设定问答");
+        assert_eq!(listed[0]["messages"][1]["content"], "灯塔区最里面");
+        // 落库时间由后端给，前端时钟不参与
+        assert!(listed[0]["updatedAt"].as_i64().unwrap() > 0);
+
+        // 换一本书：同一张表里查不到（localStorage 版本做不到这一点）
+        assert!(ai_chats(&scratch.0, &other).unwrap().as_array().unwrap().is_empty());
+
+        // 覆盖：同 id 再存一次是更新而不是插两条
+        save_ai_chat(&scratch.0, &book, &chat, &json!({
+            "title": "改过的标题", "messages": [{ "role": "user", "content": "嗯" }]
+        }))
+        .unwrap();
+        let listed = ai_chats(&scratch.0, &book).unwrap();
+        assert_eq!(listed.as_array().unwrap().len(), 1, "同 id 必须是覆盖");
+        assert_eq!(listed[0]["title"], "改过的标题");
+
+        delete_ai_chat(&scratch.0, &book, &chat).unwrap();
+        assert!(ai_chats(&scratch.0, &book).unwrap().as_array().unwrap().is_empty());
+    }
+
+    /// 会话内容必须是数组：挡掉「把整段文本当 messages 传进来」这类误用
+    #[test]
+    fn ai_chat_rejects_malformed_messages() {
+        let scratch = Scratch::new();
+        let err = save_ai_chat(&scratch.0, &new_id(), &new_id(), &json!({ "messages": "随便一段话" }))
+            .expect_err("messages 不是数组应当被拒");
+        assert!(format!("{err:?}").contains("会话内容"), "错误要说清是会话内容的问题：{err:?}");
     }
 }

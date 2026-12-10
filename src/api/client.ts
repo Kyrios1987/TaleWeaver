@@ -48,6 +48,14 @@ export interface AiContextResult {
   blocks: AiContextBlock[];
 }
 
+/** 1.8.4：AI 会话（跟书绑定，存在 library.db 的 ai_chats 表里） */
+export interface AiChatRecord {
+  id: string;
+  title: string;
+  messages: { role: string; content: string }[];
+  updatedAt: number;
+}
+
 export const api = {
   // 作品库
   listProjects: (): Promise<ProjectSummary[]> => request("GET", "/projects"),
@@ -226,6 +234,16 @@ export const api = {
     if (timeoutMs != null) body.timeoutMs = timeoutMs;
     return request("POST", "/ai/chat", body);
   },
+
+  // AI 会话（1.8.4）：跟书绑定，落 library.db；以前只在 localStorage 里
+  aiChats: (id: string): Promise<AiChatRecord[]> => request("GET", `/projects/${id}/ai-chats`),
+  saveAiChat: (
+    id: string,
+    chat: string,
+    body: { title: string; messages: { role: string; content: string }[] },
+  ): Promise<{ id: string; updatedAt: number }> => request("PUT", `/projects/${id}/ai-chats/${chat}`, body),
+  deleteAiChat: (id: string, chat: string): Promise<{ ok: boolean }> =>
+    request("DELETE", `/projects/${id}/ai-chats/${chat}`),
 
   // 插件 / 资料库
   listPlugins: () => request("GET", "/plugins"),

@@ -245,6 +245,10 @@ impl Service {
             }
             ("GET", [id, "assets", name]) => Ok(json!({ "dataUrl": store::read_asset(projects, id, name)? })),
             ("GET", [id, "markers"]) => Project::open(projects, id)?.markers(),
+            // AI 会话（1.8.4）：跟书绑定，落库而不是 localStorage
+            ("GET", [id, "ai-chats"]) => store::ai_chats(projects, id),
+            ("PUT", [id, "ai-chats", chat]) => store::save_ai_chat(projects, id, chat, body),
+            ("DELETE", [id, "ai-chats", chat]) => store::delete_ai_chat(projects, id, chat),
             // 写前上下文包（1.8.3）：章节正文 / 上一章结尾 / 章纲 / 总纲 / 命中角色 / 命中设定，
             // 由 Rust 组装；前端只把「编辑器里还没落盘的最新稿」放进 body.text
             ("POST", [id, "documents", doc, "ai-context"]) => {

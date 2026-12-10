@@ -2,7 +2,7 @@
 // 只保留自由提问；完善 / 生成 / 校对 / 起名 / 智能提取 / 作品内问答 / 批注建议全部移除。
 // 一致性检查移到写作页顶栏（单独浮层）。
 import { useEffect, useMemo, useRef, useState } from "react";
-import { aiChatCancel, aiChatStream } from "../api/client";
+import { aiChatCancel, aiChatStream, api } from "../api/client";
 import { useAiState } from "../api/ai";
 import { activateAiModel, currentModelId, ensureAiModels, loadAiModels, type AiModelConfig } from "../aiModels";
 import { errText } from "../errors";
@@ -47,7 +47,13 @@ const CHAPTER_QUESTIONS = [
   "检查本章错别字、语病、语句不通顺的地方",
 ];
 
-function loadChats(): Chat[] {
+/**
+ * 旧版（≤1.8.3）存在 localStorage 里的会话。
+ *
+ * 1.8.4 起正式存储是后端 library.db，这个函数只用于两件事：
+ * ① 还没打开作品时（没有 projectId 可绑）的兜底；② 一次性迁移旧数据。
+ */
+function loadLegacyChats(): Chat[] {
   try {
     const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as Chat[];
     const cutoff = Date.now() - MAX_AGE_DAYS * 24 * 3600 * 1000;
@@ -78,7 +84,7 @@ export default function AiPanel({
 }: Props) {
   const [models, setModels] = useState<AiModelConfig[]>(() => loadAiModels());
   const [modelId, setModelId] = useState(() => currentModelId());
-  const [chats, setChats] = useState<Chat[]>(() => loadChats());
+  const [chats, setChats] = useState<Chat[]>(() => loadLegacyChats());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -111,7 +117,38 @@ export default function AiPanel({
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [messages, busy]);
+  }, [messages, busy, streaming]);
+
+  // 1.8.4：会话跟书绑定。打开作品就把这本书的会话从库里读出来（以前只有 localStorage，
+  // 换个浏览器/清一次缓存全没了）。读不到就当空列表——历史丢了不该挡住提问。
+  useEffect(() => {
+    if (!projectId) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const rows = await api.aiChats(projectId);
+        if (!alive) return;
+        if (rows.length) {
+          setChats(rows as Chat[]);
+          return;
+        }
+        // 旧数据一次性迁移：搬进库成功后删掉 localStorage 的键，避免下次重复搬
+        const legacy = loadLegacyChats();
+        if (!legacy.length) return;
+        for (const chat of legacy) {
+          await api.saveAiChat(projectId, chat.id, { title: chat.title, messages: chat.messages });
+        }
+        localStorage.removeItem(HISTORY_KEY);
+        const migrated = await api.aiChats(projectId);
+        if (alive) setChats(migrated as Chat[]);
+      } catch {
+        /* 库还没建表 / 后端老版本：保持现状，不打扰用户 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
 
   const outline = useMemo(() => normalizeOutline(planning?.outline), [planning?.outline]);
 
@@ -145,7 +182,8 @@ export default function AiPanel({
   function deleteChat(id: string) {
     const list = chats.filter((c) => c.id !== id);
     setChats(list);
-    saveChats(list);
+    if (projectId) void api.deleteAiChat(projectId, id).catch(() => {});
+    else saveChats(list);
     if (activeId === id) {
       setActiveId(null);
       setMessages([]);
@@ -158,8 +196,10 @@ export default function AiPanel({
     const chat: Chat = { id, title, messages: next, updatedAt: Date.now() };
     const list = [chat, ...chats.filter((c) => c.id !== id)].slice(0, MAX_CHATS);
     setChats(list);
-    saveChats(list);
     setActiveId(id);
+    // 1.8.4：落库（跟书绑定）。写失败不该影响这次对话本身，所以只吞掉错误
+    if (projectId) void api.saveAiChat(projectId, id, { title, messages: next }).catch(() => {});
+    else saveChats(list);
   }
 
   /**
