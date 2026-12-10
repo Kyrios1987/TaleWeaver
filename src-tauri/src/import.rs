@@ -21,6 +21,9 @@ use crate::store::{self, Error, Project, ProjectType, Result, new_id};
 pub struct Chapter {
     pub title: String,
     pub paragraphs: Vec<String>,
+    /// 所属卷 / 集名（None = 落进作品的默认分组）。
+    /// 由「第一卷 风起」这类纯容器标题行折叠而来，不单独成章。
+    pub group: Option<String>,
 }
 
 /// 文稿体积上限
@@ -104,6 +107,58 @@ fn heading_title(line: &str) -> String {
     strip_decoration(line.trim()).trim().to_owned()
 }
 
+/// 「容器单位」：卷 / 集 / 篇。
+///
+/// 它们的标题行下面是若干章，自身不带正文——「第一卷 风起」不是一章，是一个分组。
+/// 章 / 回 / 节 / 幕 / 场 / 镜 / 折 / 出 / 话 不在此列：剧本里的「第一幕」就是真实的一章。
+const CONTAINER_UNITS: [char; 3] = ['卷', '集', '篇'];
+
+/// 这一行若是容器标题（如「第一卷 风起」），返回它的单位字。
+fn container_unit(line: &str) -> Option<char> {
+    if !is_chapter_heading(line) {
+        return None;
+    }
+    let text = strip_decoration(line.trim());
+    let rest = text.strip_prefix('第')?;
+    let digits: String = rest.chars().take_while(|c| is_number_char(*c) || *c == ' ').collect();
+    if digits.trim().is_empty() {
+        return None;
+    }
+    let after = rest[digits.len()..].trim_start();
+    let unit = after.chars().next()?;
+    if CONTAINER_UNITS.contains(&unit) { Some(unit) } else { None }
+}
+
+/// 把「没有正文的容器标题」折成分组归属，而不是留成空章节。
+///
+/// 起点 / 番茄导出的 txt 常见结构是「第一卷 风起 / 第一章 起点 / 正文…」。
+/// 折叠前每一卷都会变成一条**没有正文的空章**（十卷就十条垃圾目录），
+/// 而且卷名信息完全没有落到分组上。折叠条件很保守：必须是容器单位、正文为空、
+/// 且后面还有章节——「第一卷 风起」底下直接写正文的（少见）会原样留成章，不丢内容。
+fn fold_container_headings(chapters: Vec<Chapter>) -> Vec<Chapter> {
+    let total = chapters.len();
+    let mut out: Vec<Chapter> = Vec::with_capacity(total);
+    let mut pending: Option<String> = None;
+    for (index, chapter) in chapters.into_iter().enumerate() {
+        if container_unit(&chapter.title).is_some() && chapter.paragraphs.is_empty() && index + 1 < total {
+            pending = Some(chapter.title);
+            continue;
+        }
+        let mut kept = chapter;
+        if kept.group.is_none() {
+            kept.group = pending.clone();
+        }
+        out.push(kept);
+    }
+    // 整篇只有一行卷名：折完就空了，把卷名留成唯一一章，别让书变成没有章节
+    if out.is_empty() {
+        if let Some(title) = pending {
+            out.push(Chapter { title, paragraphs: Vec::new(), group: None });
+        }
+    }
+    out
+}
+
 /// 按章节标题行拆章。第一个标题之前的内容（若有）单独成「序言」；
 /// 一个标题都没命中时整篇当一章，标题用 fallback_title。
 pub fn split_chapters(lines: &[String], fallback_title: &str) -> Vec<Chapter> {
@@ -118,9 +173,9 @@ pub fn split_chapters(lines: &[String], fallback_title: &str) -> Vec<Chapter> {
             if let Some(done) = current.take() {
                 chapters.push(done);
             } else if !preface.is_empty() {
-                chapters.push(Chapter { title: "序言".into(), paragraphs: std::mem::take(&mut preface) });
+                chapters.push(Chapter { title: "序言".into(), paragraphs: std::mem::take(&mut preface), group: None });
             }
-            current = Some(Chapter { title: heading_title(trimmed), paragraphs: Vec::new() });
+            current = Some(Chapter { title: heading_title(trimmed), paragraphs: Vec::new(), group: None });
         } else if let Some(chapter) = current.as_mut() {
             chapter.paragraphs.push(trimmed.to_owned());
         } else {
@@ -129,9 +184,9 @@ pub fn split_chapters(lines: &[String], fallback_title: &str) -> Vec<Chapter> {
     }
     if let Some(done) = current.take() { chapters.push(done); }
     if chapters.is_empty() {
-        chapters.push(Chapter { title: fallback_title.to_owned(), paragraphs: preface });
+        chapters.push(Chapter { title: fallback_title.to_owned(), paragraphs: preface, group: None });
     }
-    chapters
+    fold_container_headings(chapters)
 }
 
 /// 按 BOM / UTF-8 / GB18030 猜编码解码（中文 Windows 记事本常见 GBK）
@@ -322,6 +377,25 @@ fn write_chapter(project: &mut Project, document: &str, chapter: &Chapter) -> Re
     Ok(count_words(&chapter.paragraphs))
 }
 
+/// 卷名 → 分组 id（首次遇到时创建同名分组）。None = 落进作品的默认分组。
+fn group_id_for(
+    project: &mut Project,
+    cache: &mut std::collections::HashMap<String, String>,
+    default_group: &Option<String>,
+    name: Option<&str>,
+) -> Result<Option<String>> {
+    let Some(name) = name.map(str::trim).filter(|n| !n.is_empty()) else {
+        return Ok(default_group.clone());
+    };
+    if let Some(id) = cache.get(name) {
+        return Ok(Some(id.clone()));
+    }
+    let group = project.add_group(name.to_owned())?;
+    let id = group.id().to_owned();
+    cache.insert(name.to_owned(), id.clone());
+    Ok(Some(id))
+}
+
 /// 导入为一本新作品（书名默认取文件名）
 pub fn import_as_project(projects: &Path, path: &Path, kind: ProjectType, title: Option<&str>) -> Result<Value> {
     let chapters = read_manuscript(path)?;
@@ -332,9 +406,11 @@ pub fn import_as_project(projects: &Path, path: &Path, kind: ProjectType, title:
     let details = project.details()?;
     // 新建作品自带首篇与首个分组：第一章直接写进首篇，其余逐篇追加
     let first = details["documents"][0]["id"].as_str().ok_or(Error::Corrupt)?.to_owned();
-    let group = details["groups"][0]["id"].as_str().map(str::to_owned);
+    let default_group = details["groups"][0]["id"].as_str().map(str::to_owned);
+    let mut cache = std::collections::HashMap::new();
     let mut words = 0i64;
     for (index, chapter) in chapters.iter().enumerate() {
+        let group = group_id_for(&mut project, &mut cache, &default_group, chapter.group.as_deref())?;
         let document = if index == 0 {
             project.update_document(&first, &chapter.title, group.as_deref())?;
             first.clone()
@@ -343,21 +419,29 @@ pub fn import_as_project(projects: &Path, path: &Path, kind: ProjectType, title:
         };
         words += write_chapter(&mut project, &document, chapter)?;
     }
-    Ok(json!({ "project": summary.id, "title": name, "chapters": chapters.len(), "words": words }))
+    Ok(json!({
+        "project": summary.id,
+        "title": name,
+        "chapters": chapters.len(),
+        "words": words,
+        "groups": cache.len(),
+    }))
 }
 
 /// 追加到现有作品（group 为空时放进第一个卷 / 集）
 pub fn import_into_project(projects: &Path, id: &str, path: &Path, group: Option<&str>) -> Result<Value> {
     let chapters = read_manuscript(path)?;
     let mut project = Project::open(projects, id)?;
-    let group = match group.map(str::trim).filter(|g| !g.is_empty()) {
+    let default_group = match group.map(str::trim).filter(|g| !g.is_empty()) {
         Some(g) => Some(g.to_owned()),
         None => project.details()?["groups"][0]["id"].as_str().map(str::to_owned),
     };
+    let mut cache = std::collections::HashMap::new();
     let mut words = 0i64;
     let mut first = None;
     for chapter in &chapters {
-        let document = project.add_document(chapter.title.clone(), group.as_deref())?.id;
+        let target = group_id_for(&mut project, &mut cache, &default_group, chapter.group.as_deref())?;
+        let document = project.add_document(chapter.title.clone(), target.as_deref())?.id;
         words += write_chapter(&mut project, &document, chapter)?;
         if first.is_none() { first = Some(document); }
     }
@@ -365,7 +449,8 @@ pub fn import_into_project(projects: &Path, id: &str, path: &Path, group: Option
         "chapters": chapters.len(),
         "words": words,
         "firstDocument": first,
-        "groupId": group,
+        "groupId": default_group,
+        "groups": cache.len(),
     }))
 }
 
@@ -413,9 +498,109 @@ mod tests {
         assert_eq!(chapters[0].paragraphs.len(), 2);
     }
 
+    /// 起点/番茄导出的 txt 标准结构：卷名一行、下面若干章。
+    /// 折叠前「第一卷 风起」会变成一条没有正文的空章，卷名信息全丢。
     #[test]
-    fn decodes_gbk_and_entities() {
-        assert_eq!(decode(&[0xE4, 0xB8, 0x80]), "一");
+    fn container_headings_become_groups_not_empty_chapters() {
+        let text = "楔子\r\n第一卷 风起\r\n第一章 起点\r\n正文一\r\n第二章 归途\r\n正文二\r\n\
+                    第二卷 潮落\r\n第三章 重逢\r\n正文三\r\n";
+        let chapters = split_chapters(&lines(text), "书名");
+        assert_eq!(chapters.len(), 4, "{:?}", chapters.iter().map(|c| &c.title).collect::<Vec<_>>());
+        assert_eq!(chapters[0].title, "序言");
+        assert_eq!(chapters[0].group, None);
+        assert_eq!(chapters[1].title, "第一章 起点");
+        assert_eq!(chapters[1].group.as_deref(), Some("第一卷 风起"));
+        assert_eq!(chapters[2].title, "第二章 归途");
+        assert_eq!(chapters[2].group.as_deref(), Some("第一卷 风起"));
+        assert_eq!(chapters[3].title, "第三章 重逢");
+        assert_eq!(chapters[3].group.as_deref(), Some("第二卷 潮落"));
+        // 关键：一条内容为空的章都不许留
+        assert!(chapters.iter().all(|c| !c.paragraphs.is_empty()));
+    }
+
+    /// 卷名底下直接写正文（没分章）时不能折——折了就丢正文。
+    #[test]
+    fn container_heading_with_body_stays_a_chapter() {
+        let text = "第一卷 风起\r\n正文零\r\n第二章 归途\r\n正文二\r\n";
+        let chapters = split_chapters(&lines(text), "书名");
+        assert_eq!(chapters.len(), 2);
+        assert_eq!(chapters[0].title, "第一卷 风起");
+        assert_eq!(chapters[0].paragraphs, vec!["正文零"]);
+        assert_eq!(chapters[0].group, None);
+        assert_eq!(chapters[1].title, "第二章 归途");
+        assert_eq!(chapters[1].group, None);
+    }
+
+    /// 整篇只有一行卷名：折完会空，得把卷名留成唯一一章，不能让书没有章节。
+    #[test]
+    fn only_container_heading_keeps_one_chapter() {
+        let chapters = split_chapters(&lines("第一卷 风起\n"), "书名");
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].title, "第一卷 风起");
+    }
+
+    /// 剧本的「第一幕」是真实的一章，不是容器。
+    #[test]
+    fn act_heading_is_not_a_container() {
+        let text = "第一幕 开端\r\n正文\r\n第二幕 转折\r\n正文二\r\n";
+        let chapters = split_chapters(&lines(text), "剧本");
+        assert_eq!(chapters.len(), 2);
+        assert_eq!(chapters[0].group, None);
+        assert_eq!(chapters[1].group, None);
+    }
+
+    struct Scratch(std::path::PathBuf);
+
+    impl Scratch {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!("taleweaver-import-{}", new_id()));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    /// 端到端：卷名必须真落成作品里的分组，章节都挂在自己的卷下面。
+    #[test]
+    fn import_creates_one_group_per_volume() {
+        let scratch = Scratch::new();
+        let manuscript = scratch.0.join("稿子.txt");
+        std::fs::write(
+            &manuscript,
+            "第一卷 风起\n第一章 起点\n正文一\n第二章 归途\n正文二\n第二卷 潮落\n第三章 重逢\n正文三\n",
+        )
+        .unwrap();
+        let summary = import_as_project(&scratch.0, &manuscript, ProjectType::Novel, Some("测试书")).unwrap();
+        assert_eq!(summary["chapters"], 3);
+        assert_eq!(summary["groups"], 2, "两卷应建两个分组：{summary}");
+
+        let mut project = Project::open(&scratch.0, summary["project"].as_str().unwrap()).unwrap();
+        let details = project.details().unwrap();
+        let groups = details["groups"].as_array().unwrap();
+        let titles: Vec<&str> = groups.iter().filter_map(|g| g["title"].as_str()).collect();
+        assert!(titles.contains(&"第一卷 风起"), "{titles:?}");
+        assert!(titles.contains(&"第二卷 潮落"), "{titles:?}");
+
+        // 章都挂在对应卷下：卷 id 与章 group_id 对得上
+        let by_title: std::collections::HashMap<&str, &str> = groups.iter()
+            .filter_map(|g| Some((g["title"].as_str()?, g["id"].as_str()?)))
+            .collect();
+        let docs = details["documents"].as_array().unwrap();
+        let doc_group: std::collections::HashMap<&str, Option<&str>> = docs.iter()
+            .filter_map(|d| Some((d["title"].as_str()?, d["group_id"].as_str())))
+            .collect();
+        assert_eq!(doc_group.get("第一章 起点").copied().flatten(), Some(by_title["第一卷 风起"]), "{details}");
+        assert_eq!(doc_group.get("第三章 重逢").copied().flatten(), Some(by_title["第二卷 潮落"]));
+        // 没有正文为空的章
+        assert!(!doc_group.contains_key("第一卷 风起"));
+        assert!(!doc_group.contains_key("第二卷 潮落"));
+    }
+
+    #[test]
+    fn decodes_gbk_and_entities() {        assert_eq!(decode(&[0xE4, 0xB8, 0x80]), "一");
         // GBK 编码的「中文」
         assert_eq!(decode(&[0xD6, 0xD0, 0xCE, 0xC4]), "中文");
         assert_eq!(unescape("a&amp;b&lt;c&#65;&#x42;"), "a&b<cAB");

@@ -190,6 +190,13 @@ pub struct ManuscriptGroup {
     title: String,
 }
 
+impl ManuscriptGroup {
+    /// 分组 id。导入时要把章节挂到新建的卷下面，序列化字段在模块外拿不到。
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+}
+
 /// `apply_structure` 的请求体，字段名与 §4.3 契约逐字对应。
 ///
 /// `rename_all = "camelCase"` 不是风格偏好。§4.3 的契约是 `looseDocuments` / `rebuild.text`，
