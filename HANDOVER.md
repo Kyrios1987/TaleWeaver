@@ -9,10 +9,11 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前已发布到 1.8.4**（`release/TaleWeaver-Setup-1.8.4.exe` + `release/portable-1.8.4/` + `release/TaleWeaver-Portable-1.8.4.zip` + `release/RELEASE-NOTES-1.8.4.md`）；1.8.3 的产物已挪进 `..\taleweaver-release-archive\`。
+**当前已发布到 1.8.5**（`release/TaleWeaver-Setup-1.8.5.exe` + `release/portable-1.8.5/` + `release/TaleWeaver-Portable-1.8.5.zip` + `release/RELEASE-NOTES-1.8.5.md`）；1.8.4 及更早的产物已挪进 `..\taleweaver-release-archive\`。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
 1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
 1.8.4 把 AI 助手推到「能用得像样」：对话改流式（SSE 增量 + 停止）、会话按书落 SQLite（不再是 localStorage）、四个预设问题、资料合并的 id 护栏、上下文预算可在设置里调；顺带修了 `details()` 排序不带卷序导致章节目录乱序、AI 认错「上一章」的真 bug。外观与依赖仍未动。
+1.8.5 回到 AI 面板的四个「该有而没做」：正文选中一段右键就能递给它、上下文摘要行点开看明细、会话能改名能搜、预设跟着章节位置换；另加两条维护者向整理（`tests/artifacts` 不再入 git、CHANGELOG 拆成按版本）。外观、数据格式、依赖仍未动。
 §7 的 P0 已清空，剩下的是 P1 三条已知限制（明确接受不修）+P2 技术债。
 
 ---
@@ -117,7 +118,7 @@ cargo run --example context_packet -- 'D:\某个空目录\tw-fixture'
 
 | 闸 | 命令 | 当前值 |
 | --- | --- | --- |
-| Rust 单测 | `cd src-tauri; cargo test --quiet` | **153 passed / 0 failed / 1 ignored**（`store.rs` 里那条显式 ignore 由进程退出测试跑；1.8.3 加 5 条，1.8.4 加 1 条预算夹取用例） |
+| Rust 单测 | `cd src-tauri; cargo test --quiet` | **154 passed / 0 failed / 1 ignored**（`store.rs` 里那条显式 ignore 由进程退出测试跑；1.8.3 加 5 条，1.8.4 加 1 条预算夹取用例） |
 | 前端回归 | `node tests/run.mjs` | **35 + 10 assertions passed**（静态不变量 / 脑图判定链路 / planning 增量提交 / 关窗握手） |
 | 类型 | `node node_modules/typescript/bin/tsc --noEmit` | 0 错误 |
 | 主题一致性 | `node tests/check-theme-consistency.mjs` | 10 套 × 4 槽 + 10 条网格兜底 + 装饰 5 套，逐条相等 |
@@ -198,6 +199,19 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 
 那个排序 bug 值得记一笔：**是测试自己抖出来的**。`ai_context_route_assembles_hits_from_the_project` 连跑 5 次 3 次失败，插 probe 打印文档顺序才看清——`sort_order` 是卷内计数，不同卷撞号后靠随机 id 定序，于是 prev 有时落在空的「第一卷-第一章」上。修完连跑 5 次全绿。以后遇到「偶发」的用例，先怀疑 order by 有没有兜底键。
 
+### 5.4 1.8.5 做了什么
+
+| 改动 | 落在哪 | 提交 |
+| --- | --- | --- |
+| 正文右键「发给 AI 助手」：选中文本作为引用块填进输入框（≤2000 字），光标停在后面，不自动发送 | `EditorMenu.tsx` + `sync.ts` 的 `t:ask-ai` 广播 + `AiPanel.tsx` 监听 | `d7e1887` |
+| 上下文摘要行可点开：逐块列字数 + 命中的角色名 / 设定路径 | `ai_context::Block.items` + `/ai-context` 路由 + `AiPanel.tsx` 的 `.mibi-ctx*` | `fef81c5` |
+| 会话能改名、能搜（标题 + 消息正文） | `store::rename_ai_chat` + `PATCH /ai-chats/{chat}` + `AiPanel.tsx` 历史面板 | `1b7bc45` |
+| 预设跟着章节位置换（首章 / 中间 / 末章） | `AiPanel.tsx` 的 `PHASE_PRESETS` + `chapterPhase` | `1b7bc45` |
+| `tests/artifacts/` 不再入 git、CHANGELOG 按版本拆开 | `.gitignore` + `tests/README.md` + `CHANGELOG/<版本>.md`（22 个） | `2f8aca5` |
+
+**1.8.5 里没做的**：把 `timeoutMs` 统一收口（一致性检查、命名助手、资料提取这几条长文本请求仍是不设超时或写死）。这件事跟 1.9 那批契约改动一起做更省事——要么给 `chat()` 加统一超时参数，要么在流式已经全覆盖之后直接弃用阻塞式调用。
+
+
 ---
 
 ## 6. 数据与协议要点（改之前先看这些）
@@ -223,6 +237,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 - **v1.8.2** 的三件事已完成：版本号 → 新增 `## 1.8.2` 段 → 三产物 + release note（剔除了标「维护者信息」的段落）。
 - **v1.8.3** 的三件事已完成：三处版本号 → `## 1.8.3` 段 → 三产物 + `RELEASE-NOTES-1.8.3.md`（剔除了标「维护者信息」那段）；1.8.2 的产物已挪进 `..\taleweaver-release-archive\`，`release/` 下只留最新一版。
 - **v1.8.4** 的产物已打齐：Setup / portable / zip + `RELEASE-NOTES-1.8.4.md`，1.8.3 的产物在 `..\taleweaver-release-archive\`。exe 冒烟过（页脚 `v1.8.4`，设置 → AI 接入 有预算输入框）。
+- **v1.8.5** 的四条 A 组 + 三条维护者向已完成，产物打齐（Setup / portable / zip + `RELEASE-NOTES-1.8.5.md`），1.8.4 及更早的产物在 `..\taleweaver-release-archive\`。四道闸全绿（`cargo test` 154 passed / 1 ignored）。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
