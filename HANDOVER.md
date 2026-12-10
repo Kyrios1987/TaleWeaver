@@ -9,9 +9,9 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**当前已发布到 1.8.2**（`release/TaleWeaver-Setup-1.8.2.exe` + `release/portable-1.8.2/` + `release/TaleWeaver-Portable-1.8.2.zip`）。
+**当前已发布到 1.8.3**（`release/TaleWeaver-Setup-1.8.3.exe` + `release/portable-1.8.3/` + `release/TaleWeaver-Portable-1.8.3.zip` + `release/RELEASE-NOTES-1.8.3.md`）。
 1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
-**1.8.3 已在 HEAD 上提交但未发版**：把 AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。三处版本号仍是 1.8.2，产物未打。
+1.8.3 只改一件事：AI 助手的上下文从「前端平铺 + 3000 字截断」换成后端组装的「写前上下文包」（命中角色 / 命中设定带祖先链 / 本章章纲 / 上一章结尾 / 总纲，按预算装箱）。外观、数据格式、依赖一律未动。
 §7 的 P0 已清空，剩下的是 P1 三条已知限制（明确接受不修）+P2 技术债。
 
 ---
@@ -59,7 +59,7 @@ cargo run --example context_packet -- 'D:\某个空目录\tw-fixture'
 # GUI 里看这个库而不碰真实作品：设 TALEWEAVER_DATA_DIR 再启动 exe（main.rs:284）
 ```
 
-### 2.3 打发布包（照着 1.8.2 走一遍就行）
+### 2.3 打发布包（照着 1.8.3 走一遍就行）
 
 1. 三处版本号 → 新版本：`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`。
 2. 杀进程，然后 `& $node node_modules\@tauri-apps\cli\tauri.js build`（在仓库根跑）。
@@ -164,7 +164,7 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 
 **没有主题 / 配色 / 装饰层改动，没有依赖升级**——1.8.2 就是收 1.8.1 的尾巴。
 
-### 5.2 1.8.3 做了什么（已提交，**未发版**）
+### 5.2 1.8.3 做了什么（已随 v1.8.3 发布）
 
 主题只有一个：**AI 助手的上下文**。旧实现是前端 `useMemo` 平铺全书角色（只读 `bio`）+ 顶层设定 + 正文 `slice(0,3000)`；现在是后端按本章命中的上下文包。
 
@@ -203,11 +203,11 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 
 ## 7. 未完成清单
 
-### P0 — 发版前必须做（1.8.3 待发版）
+### P0 — 发版前必须做（已清空）
 
 - **v1.8.1** 的三件事已完成：三处版本号 → CHANGELOG「未发布」段收敛成终稿 → Setup / portable / zip 三产物 + release note。
 - **v1.8.2** 的三件事已完成：版本号 → 新增 `## 1.8.2` 段 → 三产物 + release note（剔除了标「维护者信息」的段落）。
-- **v1.8.3** 的代码已提交（上下文包 + CHANGELOG 段 + 本文同步），**还差发版本身**：三处版本号 1.8.2 → 1.8.3、§2.3 的三产物、release note（CHANGELOG 里已标「维护者信息，不进 release note」那段别抄进去）。
+- **v1.8.3** 的三件事已完成：三处版本号 → `## 1.8.3` 段 → 三产物 + `RELEASE-NOTES-1.8.3.md`（剔除了标「维护者信息」那段）；1.8.2 的产物已挪进 `..\taleweaver-release-archive\`，`release/` 下只留最新一版。
 - 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
 
 ### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
