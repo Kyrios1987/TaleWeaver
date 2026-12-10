@@ -348,7 +348,7 @@ export const THEME_NAMES = {
   'xuan-paper': '宣纸',
   celadon: '青瓷',
   'warm-note': '暖笺',
-  graphite: '石墨',
+  graphite: 'VS Code',
   'black-crystal': '终端',
   'deep-night': '溟夜',
   'candle-night': '烛夜',

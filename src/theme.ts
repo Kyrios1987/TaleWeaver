@@ -46,6 +46,7 @@ export interface ThemeSwatch {
  * - ruled  ：横线纸（线与正文行对齐，行高字号改了自动跟随）
  * - crackle：冰裂纹（青瓷釉面的开片，无缝 SVG 瓦片）
  * - dots   ：网格点（IDE / 画布那种点阵）
+ * - aurora ：极光带（顶部斜压下来的青→紫天光，固定不随正文滚动）
  * - scan   ：扫描线（终端 CRT 观感）
  * - glow   ：暖光衰减（烛光从顶部透下来的过渡）
  *
@@ -53,7 +54,7 @@ export interface ThemeSwatch {
  * （宣纸没有帘纹就不像宣纸），所以和色槽一起写在主题里；用户能做的只是整体开/关。
  * 没有这个字段的主题 = 纸面保持纯净（不织任何图案），不是漏配。
  */
-export type ThemeDecoKind = "fiber" | "ruled" | "crackle" | "dots" | "scan" | "glow";
+export type ThemeDecoKind = "fiber" | "ruled" | "crackle" | "dots" | "aurora" | "scan" | "glow";
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -95,18 +96,18 @@ export const THEMES: ThemeMeta[] = [
     deco: "ruled",
   },
   {
-    id: "graphite", name: "石墨", desc: "代码编辑器 · 扁平深灰", mode: "dark",
-    swatch: { paper: "#16191d", card: "#1a1e22", text: "#e6e8ec", accent: "#6f8cff" },
+    id: "graphite", name: "VS Code", desc: "Dark+ 官方配色 · 编辑器", mode: "dark",
+    swatch: { paper: "#1e1e1e", card: "#2d2d30", text: "#d4d4d4", accent: "#007acc" },
     deco: "dots",
   },
   {
-    id: "black-crystal", name: "终端", desc: "黑底荧光绿 · 黑客", mode: "dark",
-    swatch: { paper: "#080908", card: "#0c0e0c", text: "#dff7e4", accent: "#33ff6a" },
+    id: "black-crystal", name: "终端", desc: "黑底荧光绿 · CRT", mode: "dark",
+    swatch: { paper: "#0c0c0c", card: "#101010", text: "#33ff66", accent: "#33ff66" },
     deco: "scan",
   },
   {
-    id: "deep-night", name: "溟夜", desc: "夜与月 · 月光冷白", mode: "dark",
-    swatch: { paper: "#101826", card: "#16202f", text: "#e8edf5", accent: "#cfe0ff" },
+    id: "deep-night", name: "溟夜", desc: "月光银蓝 · 静夜", mode: "dark",
+    swatch: { paper: "#1b2637", card: "#212d40", text: "#e3e9f2", accent: "#c3d8f2" },
   },
   {
     id: "candle-night", name: "烛夜", desc: "烛光 · 暖棕衰减", mode: "dark",
@@ -115,7 +116,8 @@ export const THEMES: ThemeMeta[] = [
   },
   {
     id: "frost-dawn", name: "极夜", desc: "极光青紫 · 双色", mode: "dark",
-    swatch: { paper: "#0d1822", card: "#11202c", text: "#e3ecf7", accent: "#a78bfa" },
+    swatch: { paper: "#0e1729", card: "#131d33", text: "#e6eefb", accent: "#a78bfa" },
+    deco: "aurora",
   },
 ];
 
@@ -262,11 +264,11 @@ export const GRID_DEFAULT_COLOR: Record<ThemeId, string> = {
   "xuan-paper": "#dbcfb2",
   celadon: "#c8d9cd",
   "warm-note": "#e7d5ac",
-  graphite: "#232830",
-  "black-crystal": "#14241a",
-  "deep-night": "#1b2838",
+  graphite: "#2c2c2c",
+  "black-crystal": "#12301a",
+  "deep-night": "#2a3852",
   "candle-night": "#33241a",
-  "frost-dawn": "#152e38",
+  "frost-dawn": "#16283c",
 };
 
 /** 当前生效的网格默认色：先读 CSS 变量（跟随主题块），失败回逐套兜底表 */

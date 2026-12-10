@@ -154,6 +154,7 @@ const EXPECT_DECO = {
   'graphite': { kind: 'dots', layer: 'paper' },
   'black-crystal': { kind: 'scan', layer: 'paper' },
   'candle-night': { kind: 'glow', layer: 'paper' },
+  'frost-dawn': { kind: 'aurora', layer: 'paper' },
 };
 const decoOf = tsDeco();
 for (const id of ids) {
@@ -179,6 +180,6 @@ if (problems.length) {
 } else {
   console.log(
     `主题一致性核验通过：10 套 × 4 槽 swatch + 10 条网格兜底色，与 styles.css 逐条相等；浅 5 / 深 5；旧 dark 块已删除；` +
-      `纸面装饰 6 套（宣纸帘纹 / 青瓷冰裂 / 暖笺横线 / 石墨网格点 / 终端扫描线 / 烛夜暖光）声明与 CSS 图层一致，其余 4 套纯净`,
+      `纸面装饰 7 套（宣纸帘纹 / 青瓷冰裂 / 暖笺横线 / 石墨网格点 / 终端扫描线 / 烛夜暖光 / 极夜极光带）声明与 CSS 图层一致，其余 3 套纯净`,
   );
 }
