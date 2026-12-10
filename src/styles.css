@@ -4784,6 +4784,10 @@ textarea {
 .tw-outline-section {
   display: flex;
   flex-direction: column;
+  /* 并排显示多份纲时，内容区是 flex 列容器：这里必须禁止压缩，
+     否则几份纲会被平均挤扁，富文本溢出各自的高度 → 相邻两份的字叠在一起。
+     让它们保持自然高度，由 .tw-content 的 overflow:auto 滚动。 */
+  flex: 0 0 auto;
   min-height: 0;
   margin-bottom: 18px;
 }
