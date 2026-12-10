@@ -4,6 +4,17 @@
 
 ## 未发布
 
+### 修复：`settings.json` 写坏时，用户选定的作品库位置会被悄悄清掉
+
+`settings.json` 里存着「作品库在哪」（`library`）和插件开关。它原来是 `fs::write` 直接覆盖写：
+中途断电 / 崩溃会留下半截 JSON，而 `load_settings` 读失败就 `unwrap_or_default()` 降级成默认值——
+结果指针被静默抹掉，应用回落到「文档\TaleWeaver」，用户打开看见空书架，以为书全丢了。
+
+- `save_settings` 改成先写 `settings.json.tmp` 再 `fs::rename`（同目录，NTFS 上整文件替换是原子的）。
+- `load_settings` 解析失败时先把原文复制到 `settings.json.broken` 再降级，坏文件可人工找回。
+- 新增 3 条测试：无残留临时文件、坏文件留证不猜内容、候选目录按可写性逐个跳过。
+- 先红后绿：拿掉那行备份复制后 `corrupted_settings_are_kept_where_a_human_can_find_them` 转红（101）。
+
 ### 修复：Alt+F4 / 任务栏右键关闭会带走 400ms 防抖里没落盘的草稿
 
 正文保存是 400ms 防抖的，而「关窗」有三条路：自绘 X 按钮会先落盘（`WindowControls.onBeforeClose`），

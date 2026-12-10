@@ -40,18 +40,39 @@ fn settings_file(config_dir: &Path) -> PathBuf {
     config_dir.join("settings.json")
 }
 
+/// 坏掉的 settings.json 会先复制到这里再降级，便于人工找回被清掉的库位置。
+fn broken_settings_file(config_dir: &Path) -> PathBuf {
+    config_dir.join("settings.json.broken")
+}
+
 pub fn load_settings(config_dir: &Path) -> Settings {
-    fs::read_to_string(settings_file(config_dir))
-        .ok()
-        .and_then(|raw| serde_json::from_str(&raw).ok())
-        .unwrap_or_default()
+    let path = settings_file(config_dir);
+    let raw = match fs::read_to_string(&path) {
+        Ok(raw) => raw,
+        Err(_) => return Settings::default(),
+    };
+    match serde_json::from_str(&raw) {
+        Ok(settings) => settings,
+        Err(_) => {
+            // 文件坏了（半截写入 / 手改出错 / 磁盘异常）：留一份原文再降级。
+            //
+            // 不能就这么静默返回默认值——`library` 存的是「作品库在哪」，
+            // 一丢用户就看见空书架，以为书没了，其实书好好地躺在自定义位置。
+            let _ = fs::copy(&path, broken_settings_file(config_dir));
+            Settings::default()
+        }
+    }
 }
 
 pub fn save_settings(config_dir: &Path, settings: &Settings) -> io::Result<()> {
     fs::create_dir_all(config_dir)?;
     let body = serde_json::to_string_pretty(settings)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    fs::write(settings_file(config_dir), body)
+    // 先写临时文件再 rename（同目录，NTFS 上整文件替换是原子的）：
+    // 直接 fs::write 中途断电/崩溃会留下半截 JSON，而这份文件存着「作品库在哪」。
+    let temporary = config_dir.join("settings.json.tmp");
+    fs::write(&temporary, body)?;
+    fs::rename(&temporary, settings_file(config_dir))
 }
 
 /// 三个插件当前的启用状态（未记录的默认启用）。
@@ -193,4 +214,54 @@ fn remember_library(config_dir: &Path, to: &Path) -> io::Result<()> {
     let mut settings = load_settings(config_dir);
     settings.library = Some(to.to_string_lossy().into_owned());
     save_settings(config_dir, &settings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch() -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("tw-library-{}", Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn settings_write_replaces_atomically_and_leaves_no_temp_behind() {
+        let dir = scratch();
+        let settings = Settings {
+            library: Some(r"D:\书库".into()),
+            plugins: BTreeMap::from([("ai".to_string(), false)]),
+        };
+        save_settings(&dir, &settings).unwrap();
+        assert!(!dir.join("settings.json.tmp").exists(), "临时文件必须已经 rename 掉");
+        let back = load_settings(&dir);
+        assert_eq!(back.library.as_deref(), Some(r"D:\书库"));
+        assert_eq!(back.plugins.get("ai"), Some(&false));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn corrupted_settings_are_kept_where_a_human_can_find_them() {
+        let dir = scratch();
+        // 半截写入的样子
+        fs::write(settings_file(&dir), r#"{ "library": "D:\\书库","#.as_bytes()).unwrap();
+        let settings = load_settings(&dir);
+        assert!(settings.library.is_none(), "坏文件只能降级成默认，不能猜内容");
+        let kept = fs::read_to_string(broken_settings_file(&dir)).expect("坏文件要留一份");
+        assert!(kept.contains("书库"), "留的是原文，不是空文件");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolve_skips_candidates_that_cannot_be_written() {
+        let dir = scratch();
+        let good = dir.join("good");
+        // 父级是个文件 → create_dir_all 必然失败，模拟「文档目录被重定向后不可写」
+        let blocker = dir.join("blocker");
+        fs::write(&blocker, b"x").unwrap();
+        let bad = blocker.join("inside");
+        assert_eq!(resolve(&dir, &[bad, good.clone()]), good);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
