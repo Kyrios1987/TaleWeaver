@@ -14,7 +14,9 @@ import {
   ListArea,
   SearchBox,
   useContextMenu,
+  useConfirm,
 } from "./PanelKit";
+import { api } from "../../api/client";
 import { widthKey, withInspiration, withNewCharacter, withNewSetting, type PanelCommonProps } from "./shared";
 import { castCharacters, castSettings, uid } from "../../roster";
 import type { DocumentSummary, ManuscriptGroup, Marker, OutlineBody } from "../../types";
@@ -43,12 +45,59 @@ const shortTitle = (title: string, groupTitle?: string | null) => {
   return title.startsWith(prefix) ? title.slice(prefix.length) : title;
 };
 
+// ===== 删除标记（右键 → 确认 → 真的从数据里去掉）=====
+//
+// 面板列表里的 Marker 只是「摘要」（type / text / note），没有位置信息，
+// 所以删除按「类型 + 批注内容 / 伏笔位别」在数据里找对应标记：
+//   · 正文：文档 JSON 里 run.marks 的 { type, attrs }
+//   · 大纲：planning.outline.trees 里节点上的 marks
+// 两边用同一套匹配规则，正文与导图上的同一条会被一起清掉。
+
+/** 正文/导图里的一条标记（{type, attrs}）与面板里的 Marker 对得上吗 */
+function sameMark(mark: Record<string, unknown>, m: Marker): boolean {
+  if (String(mark.type ?? "") !== m.type) return false;
+  const attrs = (mark.attrs ?? {}) as Record<string, unknown>;
+  if (m.type === "foreshadow") {
+    const resolved = attrs.resolved === true;
+    if (m.recovery === true) return resolved; // 回收处
+    if (typeof m.note === "boolean") return resolved === m.note; // 已回收 / 未回收
+    return !resolved;
+  }
+  const want = typeof m.note === "string" ? m.note : "";
+  // 批注 / 状态必有内容；取不到内容时退化成「同类型全清」
+  return want ? String(attrs.text ?? "") === want : true;
+}
+
+/** 深度遍历任意结构（文档 nodes / 导图 children），原地删掉匹配的标记，返回删除条数 */
+function stripMarksDeep(root: unknown, pred: (mark: Record<string, unknown>) => boolean): number {
+  let n = 0;
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const obj = node as Record<string, unknown>;
+    if (Array.isArray(obj.marks)) {
+      const marks = obj.marks as Record<string, unknown>[];
+      const kept = marks.filter((mk) => !pred(mk));
+      if (kept.length !== marks.length) {
+        n += marks.length - kept.length;
+        obj.marks = kept;
+      }
+    }
+    for (const key of ["content", "children", "nodes"] as const) {
+      const list = obj[key];
+      if (Array.isArray(list)) (list as unknown[]).forEach(walk);
+    }
+  };
+  walk(root);
+  return n;
+}
+
 function loadWidth(swap?: boolean) {
   const raw = Number(localStorage.getItem(widthKey("tw.panel.outline.width", swap)));
   return Number.isFinite(raw) && raw >= 130 ? raw : 240;
 }
 
 export default function OutlinePanel({
+  projectId,
   groups,
   documents,
   planning,
@@ -77,6 +126,61 @@ export default function OutlinePanel({
   const [merged, setMerged] = useState<Set<string>>(new Set());
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const filterMenu = useContextMenu();
+  const markMenu = useContextMenu();
+  const confirm = useConfirm();
+  // 删除成功后先把这一条从列表里摘掉（真正的数据在 removeMark 里删）；
+  // 关掉面板再打开就只剩已删掉的数据，不会出现「删了还在」。
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const markKey = (m: Marker) =>
+    `${m.documentId}|${m.type}|${m.text}|${String(m.note)}|${m.recovery === true ? "r" : ""}`;
+
+  /** 真删：正文里的 run.marks + 大纲导图节点上的 marks，两处都清 */
+  async function removeMark(m: Marker) {
+    let inText = 0;
+    try {
+      const work = await api.loadWork(projectId, m.documentId);
+      const doc = work.document as unknown;
+      inText = stripMarksDeep(doc, (mk) => sameMark(mk, m));
+      if (inText > 0) {
+        await api.saveWork(projectId, m.documentId, work.generation, `del-mark-${Date.now()}`, doc);
+      }
+    } catch {
+      // 章可能已被删：正文这步跳过，下面还有导图节点
+    }
+    const trees = (outline.trees ?? {}) as Record<string, unknown>;
+    const copy = JSON.parse(JSON.stringify(trees)) as Record<string, unknown>;
+    let inTree = 0;
+    for (const [key, nodes] of Object.entries(copy)) {
+      const docId = key.startsWith("c:") || key.startsWith("g:") ? key.slice(2) : key;
+      if (docId !== m.documentId) continue;
+      inTree += stripMarksDeep(nodes, (mk) => sameMark(mk, m));
+    }
+    if (inTree > 0) {
+      update({ ...planning, outline: { ...outline, trees: copy as typeof outline.trees } });
+    }
+    setGone((prev) => new Set(prev).add(markKey(m)));
+  }
+
+  /** 右键菜单里那一项：先问，再删 */
+  const askDelete = (m: Marker) => {
+    const label = MARK_LABEL[m.type] ?? m.type;
+    const shown = m.type === "comment" || m.type === "status" ? String(m.note ?? "") : m.text;
+    confirm.ask({
+      title: `删除这条${label}？`,
+      message: (
+        <>
+          <div>
+            {label}：<b>{shown}</b>
+          </div>
+          <div style={{ marginTop: 6 }}>
+            只去掉标记，正文文字保持原样。同一章里内容相同的{label}会一起清掉，删除后无法撤销。
+          </div>
+        </>
+      ),
+      confirmText: "删除",
+      onConfirm: () => void removeMark(m),
+    });
+  };
 
   // 切章跟随：换章后内容区默认显示新章的章纲
   useEffect(() => {
@@ -158,7 +262,9 @@ export default function OutlinePanel({
   }, [allMarkers]);
 
   const visibleMarks = (docId: string) =>
-    (marksByDoc.get(docId) ?? []).filter((m) => filter === "all" || m.type === filter);
+    (marksByDoc.get(docId) ?? []).filter(
+      (m) => (filter === "all" || m.type === filter) && !gone.has(markKey(m)),
+    );
 
   const q = keyword.trim().toLowerCase();
 
@@ -169,6 +275,7 @@ export default function OutlinePanel({
     // 用 markers（仅正文）会漏掉大纲节点上的伏笔 / 批注 / 状态。
     return allMarkers
       .filter((m) => m.type === "foreshadow" || m.type === "comment" || m.type === "status")
+      .filter((m) => !gone.has(markKey(m)))
       .filter((m) => filter === "all" || m.type === filter)
       .filter((m) => !q || m.text.toLowerCase().includes(q) || (m.note && String(m.note).toLowerCase().includes(q)))
       .sort((a, b) => (docOrder.get(a.documentId) ?? 9999) - (docOrder.get(b.documentId) ?? 9999));
@@ -262,6 +369,15 @@ export default function OutlinePanel({
               </>
             }
             onClick={() => onJump?.(d.id)}
+            onContextMenu={(e) =>
+              markMenu.open(e, [
+                {
+                  key: "del-mark",
+                  label: `删除这条${MARK_LABEL[m.type] ?? m.type}`,
+                  onClick: () => askDelete(m),
+                },
+              ])
+            }
           />
         ))}
       </div>
@@ -341,6 +457,15 @@ export default function OutlinePanel({
                     className="tw-mark-card"
                     title="回到对应章节"
                     onClick={() => onJump?.(m.documentId)}
+                    onContextMenu={(e) =>
+                      markMenu.open(e, [
+                        {
+                          key: "del-mark",
+                          label: `删除这条${MARK_LABEL[m.type] ?? m.type}`,
+                          onClick: () => askDelete(m),
+                        },
+                      ])
+                    }
                   >
                     <div className="tw-mark-card-title">
                       {docTitle}的{FILTER_LABEL[filter]}
@@ -461,6 +586,10 @@ export default function OutlinePanel({
       {filterMenu.menu && (
         <ContextMenu x={filterMenu.menu.x} y={filterMenu.menu.y} items={filterMenu.menu.items} onClose={filterMenu.close} />
       )}
+      {markMenu.menu && (
+        <ContextMenu x={markMenu.menu.x} y={markMenu.menu.y} items={markMenu.menu.items} onClose={markMenu.close} />
+      )}
+      {confirm.dialog}
     </div>
   );
 }
