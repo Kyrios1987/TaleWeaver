@@ -31,6 +31,7 @@ import CreateBtn, { createBtnConfig } from "../mindmap/createBtn";
 import { MAX_TEXT, applyFullTextToTree, type MindNode } from "../mindmap/nodeText";
 import { importMindmap, importNotices, mergeConcurrentEdits } from "../mindmap/import";
 import { useMaximized, windowRootClass } from "../useMaximized";
+import ResizeFrame from "../components/ResizeFrame";
 import type { MindMapItem, Planning } from "../types";
 
 MindMap.usePlugin(Drag)
@@ -1142,6 +1143,10 @@ export default function MindMapWindow({ projectId }: Props) {
             </div>
           );
         })()}
+
+      {/* 1.8.2 P2#8：脑图窗也是无边框窗，系统缩放带只有约 2px —— 同样铺一圈 6px 热区。
+          放在最后（z-index 最高），最大化时不渲染。 */}
+      {!maximized && <ResizeFrame />}
     </div>
   );
 }

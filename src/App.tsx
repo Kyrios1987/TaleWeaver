@@ -6,6 +6,7 @@ import MindMapWindow from "./views/MindMapWindow";
 import Onboarding, { loadPrefs, type LastSession } from "./components/Onboarding";
 import WindowControls from "./components/WindowControls";
 import ResizeFrame from "./components/ResizeFrame";
+import type { SettingsTab } from "./components/SettingsModal";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { api } from "./api/client";
 import { listen } from "@tauri-apps/api/event";
@@ -101,6 +102,11 @@ function MainWindow() {
     return saved;
   });
   const [onboarded, setOnboarded] = useState<boolean>(() => loadPrefs() !== null);
+  // 1.8.2 P1#6：脑图窗的「去设置」（MindMapConvertDialog.goSettings）是跨窗事件，主窗必须有人接，
+  // 否则点下去什么都不发生——只剩按钮下面一行「请去主窗设置」的兜底提示，用户以为坏了。
+  // 设置弹窗分别住在书架和每个写作窗里，所以这里只保存「要看哪一页」，交集给当前可见的那个去开。
+  const [settingsReq, setSettingsReq] = useState<{ tab: SettingsTab; seq: number } | null>(null);
+  const clearSettingsReq = useCallback(() => setSettingsReq(null), []);
   const [overId, setOverId] = useState<string | null>(null);
   // 正在拖的标签用 ref：drop 处理器里要读最新值，不能等 state 重渲染
   const dragRef = useRef<string | null>(null);
@@ -273,6 +279,32 @@ function MainWindow() {
     };
   }, [flushBeforeClose]);
 
+  /**
+   * 1.8.2 P1#6：接住跨窗的「去设置」请求。
+   *
+   * 事件由脑图窗的转换弹窗发出（`emit("tw:open-settings", { tab: "ai" })`）。seq 每来一次加一，
+   * 消费方按 seq 判断「这是新的一次请求」——否则同页连点两次会被 react 的同一份 state 忽略。
+   * 事件系统不可用时（web 预览 / 非 Tauri 环境）静默不接，不影响其它功能。
+   */
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    let disposed = false;
+    void listen<{ tab?: SettingsTab }>("tw:open-settings", (e) => {
+      if (disposed) return;
+      const tab = e.payload?.tab ?? "appearance";
+      setSettingsReq((prev) => ({ tab, seq: (prev?.seq ?? 0) + 1 }));
+    })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlisten = fn;
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
   if (!onboarded) {
     // 引导页没有标签栏：无边框后必须自带拖拽条 + 三键，否则窗口拖不动也关不掉
     return (
@@ -401,7 +433,12 @@ function MainWindow() {
         {/* 书架也保持挂载：切回主页时筛选 / 滚动位置不丢 */}
         <div className="tab-pane" style={{ display: showBookshelf ? undefined : "none" }}>
           <ErrorBoundary label="书架">
-            <Bookshelf onOpen={(id) => openProject(id)} onResume={(s: LastSession) => openProject(s.projectId, s.documentId)} />
+            <Bookshelf
+              onOpen={(id) => openProject(id)}
+              onResume={(s: LastSession) => openProject(s.projectId, s.documentId)}
+              settingsRequest={showBookshelf ? settingsReq : null}
+              onSettingsRequestDone={clearSettingsReq}
+            />
           </ErrorBoundary>
         </div>
         {tabs.map((t) => (
@@ -431,6 +468,8 @@ function MainWindow() {
               // 1.4.0 #9：整窗关闭也走同一条落盘链路；closeRound 让第二轮关闭能再触发
               requestClose={t.closing ? closeRound + 1 : 0}
               onCloseDone={() => onCloseDone(t.projectId)}
+              settingsRequest={active === t.projectId && !t.closing ? settingsReq : null}
+              onSettingsRequestDone={clearSettingsReq}
             />
             </ErrorBoundary>
           </div>

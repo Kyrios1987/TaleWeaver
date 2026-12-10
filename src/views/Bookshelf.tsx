@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../api/client";
 import { loadPrefs, loadLastSession, clearLastSession, type LastSession } from "../components/Onboarding";
-import SettingsModal from "../components/SettingsModal";
+import SettingsModal, { type SettingsTab } from "../components/SettingsModal";
 import { Cover, CoverEditor, type CoverValue } from "../components/Cover";
 import {
   DEFAULT_COVER_COLOR,
@@ -69,6 +69,13 @@ function coverOf(p: ProjectSummary, imageUrl: string | null): CoverValue {
 interface Props {
   onOpen: (projectId: string) => void;
   onResume: (session: LastSession) => void;
+  /**
+   * 1.8.2 P1#6：主窗收到脑图窗的 `tw:open-settings` 后交下来的「打开设置到某页」请求。
+   * 只有书架当前可见时才非 null——后台隐藏的书架不该抢着弹窗。
+   */
+  settingsRequest?: { tab: SettingsTab; seq: number } | null;
+  /** 消费掉上面的请求（主窗据此清空，避免切回来时又弹一次） */
+  onSettingsRequestDone?: () => void;
 }
 
 /** 新建 / 编辑共用的表单状态 */
@@ -101,7 +108,7 @@ function emptyForm(type: ProjectType): FormState {
   };
 }
 
-export default function Bookshelf({ onOpen, onResume }: Props) {
+export default function Bookshelf({ onOpen, onResume, settingsRequest, onSettingsRequestDone }: Props) {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,8 +127,15 @@ export default function Bookshelf({ onOpen, onResume }: Props) {
   const [deleting, setDeleting] = useState<ProjectSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // 1.5.0 C12：库位置只留设置里那一处入口，书架按钮跳过去（不再各开一套弹窗）
-  const [settingsTab, setSettingsTab] = useState<"appearance" | "library">("appearance");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
   const [showSettings, setShowSettings] = useState(false);
+  // 1.8.2 P1#6：跨窗「去设置」——按请求里的页名开弹窗，然后回一句「收了」。
+  useEffect(() => {
+    if (!settingsRequest) return;
+    setSettingsTab(settingsRequest.tab);
+    setShowSettings(true);
+    onSettingsRequestDone?.();
+  }, [settingsRequest, onSettingsRequestDone]);
   // 「继续上次」：只在记录的作品仍存在时显示
   const [last, setLast] = useState<LastSession | null>(null);
   // 拖拽改状态

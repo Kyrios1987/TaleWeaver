@@ -61,7 +61,10 @@ import { api, invalidateAiConfig } from "../api/client";
 import { errText } from "../errors";
 import { activateAiModel, clearBackendAiConfig, currentModelId, ensureAiModels, loadAiModels, saveAiModels, thinkingKind, type AiModelConfig } from "../aiModels";
 
-type Tab = "appearance" | "typography" | "writing" | "interface" | "shortcuts" | "library" | "ai";
+// 1.8.2 P1#6：页名联合导出给窗口层用——脑图窗的「去设置」跨窗发来 `{ tab: "ai" }`，
+// 主窗要把这个值原样交给设置弹窗，所以它必须是公开类型而不是本文件私有。
+export type SettingsTab = "appearance" | "typography" | "writing" | "interface" | "shortcuts" | "library" | "ai";
+type Tab = SettingsTab;
 
 interface Props {
   onClose: () => void;

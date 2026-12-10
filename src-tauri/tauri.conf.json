@@ -1,6 +1,6 @@
 {
   "productName": "TaleWeaver · 故事编织者",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "identifier": "local.tale-weaver",
   "mainBinaryName": "TaleWeaver",
   "build": { "frontendDist": "../dist" },

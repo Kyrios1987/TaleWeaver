@@ -120,7 +120,7 @@ import BackgroundPanel from "../components/BackgroundPanel";
 import TbPop from "../components/TbPop";
 import { getWritingSettings, subscribeWritingSettings } from "../writingSettings";
 import { getShortcuts, normalizeEvent, subscribeShortcuts } from "../shortcuts";
-import SettingsModal from "../components/SettingsModal";
+import SettingsModal, { type SettingsTab } from "../components/SettingsModal";
 import ComparePane, { type CompareChapter } from "../components/ComparePane";
 import { applyTypography, normalizeTypography, type Typography } from "../theme";
 import {
@@ -144,6 +144,13 @@ interface Props {
   /** 标签栏关闭前先落盘，落完回调 */
   requestClose?: number;
   onCloseDone?: () => void;
+  /**
+   * 1.8.2 P1#6：主窗收到脑图窗的 `tw:open-settings` 后交下来的「打开设置到某页」请求。
+   * 只有本标签在前台时才非 null——后台标签不该替当前作品弹设置窗。
+   */
+  settingsRequest?: { tab: SettingsTab; seq: number } | null;
+  /** 消费掉上面的请求（主窗据此清空，避免切回该标签时又弹一次） */
+  onSettingsRequestDone?: () => void;
 }
 
 // 图标栏（文档 02 第 6 节）：本体 6 个 + 插件 3 个；核心 4 个不可隐藏
@@ -331,6 +338,8 @@ export default function Writer({
   onTitle,
   requestClose,
   onCloseDone,
+  settingsRequest,
+  onSettingsRequestDone,
 }: Props) {
   const [details, setDetails] = useState<ProjectDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -347,6 +356,14 @@ export default function Writer({
   const [showFont, setShowFont] = useState(false);
   const [showBg, setShowBg] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  // 设置弹窗从哪一页开（1.8.2 P1#6：跨窗「去设置」要直接落到 AI 接入页；顶栏齿轮回外观页）
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>("appearance");
+  useEffect(() => {
+    if (!settingsRequest) return;
+    setSettingsInitialTab(settingsRequest.tab);
+    setShowSettings(true);
+    onSettingsRequestDone?.();
+  }, [settingsRequest, onSettingsRequestDone]);
   const fontBtnRef = useRef<HTMLButtonElement>(null);
   const bgBtnRef = useRef<HTMLButtonElement>(null);
   const [fontAnchor, setFontAnchor] = useState<HTMLElement | null>(null);
@@ -2554,7 +2571,14 @@ export default function Writer({
           <CircleHelp size={16} />
           <span className="tb-text">助手</span>
         </button>
-        <button className="tb" title="设置" onClick={() => setShowSettings(true)}>
+        <button
+          className="tb"
+          title="设置"
+          onClick={() => {
+            setSettingsInitialTab("appearance");
+            setShowSettings(true);
+          }}
+        >
           <Settings size={16} />
           <span className="tb-text">设置</span>
         </button>
@@ -2562,6 +2586,7 @@ export default function Writer({
 
       {showSettings && (
         <SettingsModal
+          initialTab={settingsInitialTab}
           onClose={() => setShowSettings(false)}
           typography={typography}
           onTypographyChange={setTypography}

@@ -1,6 +1,7 @@
 # TaleWeaver · 故事编织者 — 交接文档
 
-> 写于 2026-12-10 22:55（Asia/Shanghai）。仓库 HEAD = `bd0cb20`，工作区干净，四道闸全绿。
+> 写于 2026-12-10（Asia/Shanghai），1.8.2 发版后同步过一次。本文与 1.8.2 的提交同批入库；
+> 要确认 HEAD 直接 `git log -1`，别信这里的哈希（本文档自己也在这个提交里）。
 > 本文只讲「接手需要知道的事」：怎么跑、代码在哪、哪四道闸、什么没做完、哪些坑踩过。
 
 ---
@@ -8,9 +9,9 @@
 ## 1. 一句话现状
 
 Windows 桌面写作工具（Tauri v2 + React 18 + TypeScript + Rust + SQLite），本地离线，唯一联网功能是 AI 助手。
-**1.8.0 已发布**（`release/TaleWeaver-Setup-1.8.0.exe` + `release/portable-1.8.0/`），
-**1.8.1 的改动已经在 HEAD 里但还没发版**：9 个提交，主题体系重排与三处用户可见缺陷修复混在一起。
-发版前还差 3 件事（见 §7 P0）。
+**当前已发布到 1.8.2**（`release/TaleWeaver-Setup-1.8.2.exe` + `release/portable-1.8.2/` + `release/TaleWeaver-Portable-1.8.2.zip`）。
+1.8.1 是主题大改版，1.8.2 是三个小修（跨窗「去设置」、面板窗/脑图窗缩放热区、`tests/README.md`），都不动配色。
+**没有待发的版本**：§7 的 P0 已清空，剩下的是 P1 三条已知限制（明确接受不修）+P2 技术债。
 
 ---
 
@@ -40,19 +41,25 @@ cd src-tauri; cargo test --quiet
 # 前端产物 + 桌面壳
 & $node node_modules\vite\bin\vite.js build
 cd src-tauri; cargo build --release      # 产物 src-tauri\target\release\TaleWeaver.exe
+# 打安装包（含前端构建，一条到底；本机没有 npm，CLI 要直接点 tauri.js）
+cd ..; & $node node_modules\@tauri-apps\cli\tauri.js build
 ```
 
 > **编译前先杀进程**：`Get-Process TaleWeaver -ErrorAction SilentlyContinue | Stop-Process -Force`
 > 不杀会 `拒绝访问 (os error 5)`——release exe 被正在跑的实例占着。
 
-### 2.3 打发布包（1.8.1 待做）
+### 2.3 打发布包（照着 1.8.2 走一遍就行）
 
-1. 三处版本号 → `1.8.1`：`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`。
-2. `npm run tauri build`（或 `npx tauri build`），NSIS 安装包落在
-   `src-tauri/target/release/bundle/nsis/TaleWeaver · 故事编织者_1.8.1_x64-setup.exe`。
-3. 绿色版：把 `src-tauri/target/release/TaleWeaver.exe` 拷进 `release/portable-1.8.1/`，
-   连同 `使用说明.txt`（**版本号要改**），再压成 `release/TaleWeaver-Portable-1.8.1.zip`。
-4. `release/` 在 `.gitignore` 里，包不进仓库。
+1. 三处版本号 → 新版本：`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`。
+2. 杀进程，然后 `& $node node_modules\@tauri-apps\cli\tauri.js build`（在仓库根跑）。
+   NSIS 产物落在 `src-tauri/target/release/bundle/nsis/TaleWeaver_<ver>_x64-setup.exe`，
+   拷成 `release/TaleWeaver-Setup-<ver>.exe`。
+   **注意 `bundle/nsis/` 里会同时躺着旧版本文件**（1.8.0/1.8.1 的都在），别按修改时间抓，按文件名抓。
+3. 绿色版：把 `src-tauri/target/release/TaleWeaver.exe` 拷进 `release/portable-<ver>/`，
+   连同 `使用说明.txt`（**版本号要改**，两处：首行标题 + 正文里的 exe 名），
+   再压成 `release/TaleWeaver-Portable-<ver>.zip`（`Compress-Archive`）。
+4. `release/` 在 `.gitignore` 里，包不进仓库。发完版把三个产物一起归档到
+   `..\taleweaver-release-archive\`（与本仓库同级），仓库里只留最新一版。
 
 ---
 
@@ -98,7 +105,7 @@ cd src-tauri; cargo build --release      # 产物 src-tauri\target\release\TaleW
 | 闸 | 命令 | 当前值 |
 | --- | --- | --- |
 | Rust 单测 | `cd src-tauri; cargo test --quiet` | **137 passed / 0 failed / 1 ignored**（`store.rs:2438` 显式 ignore，由进程退出测试跑） |
-| 前端回归 | `node tests/run.mjs` | **10 assertions passed**（静态不变量 + 脑图判定链路 + planning 增量提交） |
+| 前端回归 | `node tests/run.mjs` | **35 + 10 assertions passed**（静态不变量 / 脑图判定链路 / planning 增量提交 / 关窗握手） |
 | 类型 | `node node_modules/typescript/bin/tsc --noEmit` | 0 错误 |
 | 主题一致性 | `node tests/check-theme-consistency.mjs` | 10 套 × 4 槽 + 10 条网格兜底 + 装饰 5 套，逐条相等 |
 
@@ -106,8 +113,10 @@ cd src-tauri; cargo build --release      # 产物 src-tauri\target\release\TaleW
 
 ### 4.1 真机 QA 脚本（不进门禁，按需跑）
 
-`tests/` 下约 130 个脚本，全部是「起真实 exe + CDP 驱动」的端到端验证，**会真的开窗口、占鼠标**。
+**先看 `tests/README.md`**（1.8.2 新增的注册表）：哪些是回归、哪些是历史一次性、哪些会真的弹窗占桌面，都按前缀列了表。
+`tests/` 下 136 个非点号脚本，多数是「起真实 exe + CDP 驱动」的端到端验证，**会真的开窗口、占鼠标**。
 公共库是 `tests/qa-160-lib.mjs`（`launchApp` / `mainConn` / `openSettings` / `pickTheme` / `seedProject` 等）。
+另有 `node --test tests/*.test.mjs`（184 个用例，纯逻辑，不起窗口）——四道闸之外的一条，改数据层/解析层时值得跑。
 
 - **本轮相关**：`qa-themes-170.mjs`（10 套逐套切换 + 双入口同步 + 持久化 + 旧 id 迁移）、`qa-color-picker.mjs`（取色器不越界）、`qa-resize-frame-181.mjs`（缩放热区）、`verify-resize-frame.ps1`（真机鼠标拖边缘）
 - **历史一次性**：`diag-*` / `probe-*` 多数是当时的定位脚本，别当回归用（见 §7 P2）
@@ -115,7 +124,7 @@ cd src-tauri; cargo build --release      # 产物 src-tauri\target\release\TaleW
 
 ---
 
-## 5. 1.8.1 已做完的（9 个提交，未发版）
+## 5. 1.8.1 已做完的（9 个提交，已随 v1.8.1 发布）
 
 | 提交 | 内容 |
 | --- | --- |
@@ -131,6 +140,17 @@ cd src-tauri; cargo build --release      # 产物 src-tauri\target\release\TaleW
 
 另有一批更早的功能修复（1.8.0 已发）：建作品半成品目录、带空格路径定位、`settings.json` 写坏丢库位置、
 Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变空章、docx 控制字符打不开、脑图判定不发请求。
+
+### 5.1 1.8.2 做了什么（一次提交，已发布）
+
+| 改动 | 落在哪 |
+| --- | --- |
+| 跨窗「去设置」真的能开设置了 | `App.tsx`（`listen("tw:open-settings")` + 请求序号）→ `Bookshelf` / `Writer` 消费；`SettingsModal` 导出 `SettingsTab` |
+| 面板独立窗 / 脑图窗也能拖边缘缩放 | `PanelWindow.tsx` / `MindMapWindow.tsx` 各挂一个 `{!maximized && <ResizeFrame />}` |
+| `tests/README.md` 注册表 | 四道闸、会占桌面的前缀清单、双隔离铁律、目录与命名约定 |
+| 清掉 7 个点号临时脚本 | 保留 `.automark-entry.mjs` / `.scriptcard-entry.mjs`（单测入口桩，删了必挂） |
+
+**没有主题 / 配色 / 装饰层改动，没有依赖升级**——1.8.2 就是收 1.8.1 的尾巴。
 
 ---
 
@@ -148,32 +168,32 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 
 ## 7. 未完成清单
 
-### P0 — 发 1.8.1 之前必须做
+### P0 — 发版前必须做（已清空，当前没有待发的版本）
 
-1. **版本号三处升到 1.8.1**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml`，现在都还是 1.8.0）。
-   设置页页脚版本取自 `getVersion()`，只改前端没用。
-2. **CHANGELOG「未发布」段收敛**。现在有 9 个小节，其中「四套深色主题重做」被后面的「终端改赛博朋克 · 极夜下线换护眼」部分覆盖
-   （我在 `26bf3a4` 里塞了句「本节修订下方…」的括号说明）。发版时应合并成一份终稿，别让读者看到互相矛盾的中间态。
-3. **打 Setup + Portable 包并写 release note**。release note 要剔除 CHANGELOG 里标了「维护者信息，不进 release note」的内容。
+- **v1.8.1** 的三件事已完成：三处版本号 → CHANGELOG「未发布」段收敛成终稿 → Setup / portable / zip 三产物 + release note。
+- **v1.8.2** 的三件事已完成：版本号 → 新增 `## 1.8.2` 段 → 三产物 + release note（剔除了标「维护者信息」的段落）。
+- 下一个版本照 §2.3 的顺序走。**前提永远是四道闸先绿**，CHANGELOG 里的测试数粘贴 cargo/node 原样行，不推算。
 
-### P1 — 1.8.0 明确接受「本版不修」的四条（CHANGELOG 438–443 行）
+### P1 — 明确接受「本版不修」的已知限制（原四条，第 6 条已在 1.8.2 修掉）
 
 4. **`MapNode` 缺「是否已判定」状态**。`level` 没有 `pending`，`{level:"note",source:"rule"}` 与「AI 真判成备注」外观相同，
    已用 `needsManual`/`fellBack`/直读 plan 三条旁路堵假报。根治要加 `judged?: boolean`，**属契约变更，记 1.9**。
 5. **`saveMindMaps` 对整数组键的覆盖风险**。两个脑图窗同时开着、且一方恰在另一方落盘的毫秒窗口内新建脑图 → 覆盖。
    根治要改 `planning.ts` 的合并逻辑做按 id 合并，但那是核心写盘路径，收益 < 风险。
-6. **`tw:open-settings` 在主窗没有监听者**。AI 面板「去设置」点了没反应，只有 hint 文案兜底。根治要动主窗事件总线。
+6. ~~**`tw:open-settings` 在主窗没有监听者**~~ → **已在 1.8.2 修掉**：主窗 `listen` 该事件并带请求序号，
+   只交给当前可见的容器开设置（`SettingsModal` 的 `initialTab` 落到「AI 接入」）。见 CHANGELOG 1.8.2 第一段。
 7. **老图（1.8.0 之前）无法恢复超长原文**。20 字截断是沿用蓝本的旧约束，`_fullText` 只在 1.8.0 之后才写盘。
    数据从来没存在过 → **没有迁移可做**，写迁移脚本只会白跑。
 
 ### P2 — 技术债（不影响功能，但会拖慢后来人）
 
-8. **缩放热区只覆盖主窗**。`ResizeFrame` 只挂在 `App.tsx`；`PanelWindow.tsx` / `MindMapWindow.tsx` 仍是 2px 热区。复用组件即可（注意最大化判断）。
-9. **`tests/` 缺注册表**。约 130 个脚本，谁该跑、谁是历史一次性（`diag-*` / `probe-*`）、谁是回归，没有清单；
-   `run.mjs` 只覆盖 2 个前端 spec。建议补 `tests/README.md` 分类表 + 标出「会占桌面」的脚本。
+8. ~~**缩放热区只覆盖主窗**~~ → **已在 1.8.2 补上**：`PanelWindow.tsx` / `MindMapWindow.tsx` 各挂一个 `{!maximized && <ResizeFrame />}`（同主窗，最大化时不渲染）。
+9. ~~**`tests/` 缺注册表**~~ → **已在 1.8.2 补**：`tests/README.md`（前缀分类表 + 会占桌面的清单 + 双隔离铁律 + 目录与命名约定）。
 10. **仓库体积**：`tests/artifacts` 已入库 296 个文件 / **19.6 MB**（`ae4104c` 有意入库做证据）。再涨就该改成「只留关键帧 + 生成脚本」。
 11. **CHANGELOG 98 KB 单文件**，历史里留有被取代的中间稿（如「上一版：九套按本项目设计语言统一（公式版，已被取代）」）。
-12. **`tests/` 下还躺着一批点号开头的临时脚本**（`.dbg-cpick.mjs`、`.probe-naming-chat-160.mjs`、`.verify-pack-180.mjs` 等），可清。
+12. ~~**`tests/` 下还躺着一批点号开头的临时脚本**~~ → **已在 1.8.2 清掉 7 个**。
+    保留 `.automark-entry.mjs` 和 `.scriptcard-entry.mjs`：这两个是单测的打包入口桩（`automark.test.mjs:35` / `scriptcard.test.mjs:26` 引用），删了单测必挂。
+    以后一次性脚本用 `diag-` / `probe-` 前缀，别用点号（点号文件在资源管理器里默认隐藏，也不进 glob）。
 
 ### P3 — 产品向（用户提过、还没做）
 
@@ -209,6 +229,9 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 7. **CDP 截图脚本不会自己退出**：`conn` 的 WebSocket 还开着，node 事件循环不空。结尾显式 `process.exit(0)`。
 8. **`cargo test --quiet *> $log`** 这种写法里 `$LASTEXITCODE` 才是真退出码；管道到 `Select-Object -Last` 会吞掉。
 9. **`ai.json` 曾被 `Set-Content` 写成 UTF-8 BOM**，`serde_json` 解析失败 → 整份配置被判损坏。现在 `ai.rs` 已能剥 BOM，但别再用 pwsh 写它。
+10. **`cargo test 2>&1 | Select-String …` 之后的 `$LASTEXITCODE` 会假报 1**（管道吞掉），要判红绿就单独一次 `cargo test` 再取 `$LASTEXITCODE`。
+11. **`Select-String -Pattern ([regex]::Escape($x)) -SimpleMatch` 会假报「0 引用」**：`-SimpleMatch` 把反斜杠当字面量，两个参数叠用就再也匹配不上。查引用改用 `Get-ChildItem -Recurse | Select-String -SimpleMatch '<原样串>'`，别套 Escape。
+12. **点号开头的文件在 glob 里经常不出现**：`tests/*.mjs` 匹配不到 `.foo.mjs`，清理临时脚本时别以为「没被引用」——先看 `tests/*.test.mjs` 里有没有动态 import（`.automark-entry.mjs` 就是这么被留住的）。
 
 ---
 
@@ -217,5 +240,5 @@ Alt+F4 带走草稿、UTF-16 脑图乱码、PDF 换行被吞、txt 导入卷变�
 1. 跑一遍 §4 四道闸，确认在这台机器上是绿的（约 2 分钟）。
 2. `cargo build --release` 起一次，手动点：换主题（10 套）、拖窗口边缘、开脑图窗、导出 docx 打开看有没有损坏。
 3. 读 `CHANGELOG.md` 最近 300 行——**这个仓库的设计理由全写在 CHANGELOG 里**，比任何注释都全。
-4. 再动 §7 的 P0：版本号 + CHANGELOG 收敛 + 打包。
-5. 想继续改进的话，P1 的 4 条按风险从低到高是：`tw:open-settings`（低）→ `MapNode.judged`（中，要改契约）→ `saveMindMaps` 按 id 合并（高，核心写盘路径）；`_fullText` 那条不用碰。
+4. §7 的 P0 已经清空；要发下一个版本就照 §2.3 走（版本号三处 → CHANGELOG 新段 → tauri build → 三产物 → 归档）。
+5. 想继续改进的话，P1 剩三条，按风险从低到高：`MapNode.judged`（中，要改契约，记 1.9）→ `saveMindMaps` 按 id 合并（高，核心写盘路径）；`_fullText` 那条不用碰（数据从来没存在过，没有迁移可做）。

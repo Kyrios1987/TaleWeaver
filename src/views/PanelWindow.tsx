@@ -22,6 +22,7 @@ import OutlineStudio from "../components/panels/OutlineStudio";
 import type { Marker, Planning, ProjectDetails } from "../types";
 import { applyTypography, followExternalAppearance, normalizeTypography } from "../theme";
 import { useMaximized, windowRootClass } from "../useMaximized";
+import ResizeFrame from "../components/ResizeFrame";
 
 interface Props {
   projectId: string;
@@ -235,6 +236,9 @@ export default function PanelWindow({ projectId, tool }: Props) {
         {tool === "reference" && <ReferencePanel />}
       </div>
 
+      {/* 1.8.2 P2#8：独立窗和主窗一样是无边框窗口，系统缩放带只有约 2px —— 同样铺一圈 6px 热区。
+          最大化时不渲染（否则会吞掉贴屏幕边缘的点击）。 */}
+      {!maximized && <ResizeFrame />}
     </div>
   );
 }
