@@ -114,7 +114,7 @@ cd ..; & $node node_modules\@tauri-apps\cli\tauri.js build
 ### 4.1 真机 QA 脚本（不进门禁，按需跑）
 
 **先看 `tests/README.md`**（1.8.2 新增的注册表）：哪些是回归、哪些是历史一次性、哪些会真的弹窗占桌面，都按前缀列了表。
-`tests/` 下 136 个非点号脚本，多数是「起真实 exe + CDP 驱动」的端到端验证，**会真的开窗口、占鼠标**。
+`tests/` 下 138 个非点号文件（122 个 `.mjs` + 9 个 `.py` + 3 个 `.ts` + 1 个 `.sh` + 1 个 `.ps1` + 1 个 `.html` + 本 README），多数是「起真实 exe + CDP 驱动」的端到端验证，**会真的开窗口、占鼠标**。
 公共库是 `tests/qa-160-lib.mjs`（`launchApp` / `mainConn` / `openSettings` / `pickTheme` / `seedProject` 等）。
 另有 `node --test tests/*.test.mjs`（184 个用例，纯逻辑，不起窗口）——四道闸之外的一条，改数据层/解析层时值得跑。
 
