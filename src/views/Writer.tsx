@@ -2101,13 +2101,17 @@ export default function Writer({
     if (!aiConnected) return showToast(aiTip || "接入 API 后可用");
     try {
       const text = await joinedText(projectId, [d.id]);
-      const r = await aiChatAuto([
-        { role: "system", content: "你是「故事编织者」的 AI 写作助手，回答用简体中文。" },
-        {
-          role: "user",
-          content: `请从下面内容中提取当前章的章纲，每行一条，一句话概括本章核心（不要编号）。\n\n${text}`,
-        },
-      ]);
+      const r = await aiChatAuto(
+        [
+          { role: "system", content: "你是「故事编织者」的 AI 写作助手，回答用简体中文。" },
+          {
+            role: "user",
+            content: `请从下面内容中提取当前章的章纲，每行一条，一句话概括本章核心（不要编号）。\n\n${text}`,
+          },
+        ],
+        // 1.9.0：整章送检，给 180s（此前不传 = 不设超时）
+        180_000,
+      );
       const lines = (r.content || "")
         .split("\n")
         .map((x) => x.replace(/^[-•·*▪◦\d.、\s]+/, "").trim())
@@ -3373,6 +3377,8 @@ export default function Writer({
           loadContext={loadConsistencyContext}
           groups={details.groups}
           currentGroupId={details.documents.find((d) => d.id === currentDoc)?.group_id ?? null}
+          projectId={projectId}
+          currentDocId={currentDoc}
           onClose={() => setShowConsistency(false)}
         />
       )}

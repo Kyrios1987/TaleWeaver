@@ -237,6 +237,24 @@ export const api = {
     return request("POST", "/ai/chat", body);
   },
 
+  /**
+   * 1.9.0：带上下文的 AI 请求。后端先按章节组包（角色/设定/章纲/上一章结尾），
+   * 再把资料塞进 messages 首条 system 之后，然后才发上游。
+   * **旧的 `/ai/chat` 原样保留**——不需要作品资料的调用继续走它。
+   */
+  aiChatWithContext: (
+    id: string,
+    doc: string,
+    messages: { role: string; content: string }[],
+    opts?: { text?: string; model?: string; timeoutMs?: number },
+  ): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number }; finishReason?: string }> =>
+    request("POST", `/projects/${id}/documents/${doc}/ai-chat`, {
+      messages,
+      ...(opts?.text != null ? { text: opts.text } : {}),
+      ...(opts?.model ? { model: opts.model } : {}),
+      ...(opts?.timeoutMs != null ? { timeoutMs: opts.timeoutMs } : {}),
+    }),
+
   // AI 会话（1.8.4）：跟书绑定，落 library.db；以前只在 localStorage 里
   aiChats: (id: string): Promise<AiChatRecord[]> => request("GET", `/projects/${id}/ai-chats`),
   /** 1.8.5：改会话标题（只动 title，不顶时间戳） */
@@ -317,18 +335,45 @@ export function invalidateAiConfig(): void {
   configCache = null;
 }
 
-/** 统一的 AI 对话入口：开了「使用思考模型」就自动换成思考模型 */
+/**
+ * 统一的 AI 对话入口：开了「使用思考模型」就自动换成思考模型。
+ *
+ * 1.9.0：多了一个 `timeoutMs`。以前这里不透传超时，于是**长文本请求（整章一致性检查、
+ * 资料提取、校对）实际是不设超时**——上游不回包时界面就一直转，用户只能关窗口。
+ * 现在按调用场景传值，后端照旧夹在 5s~180s。
+ */
 export async function aiChatAuto(
   messages: { role: string; content: string }[],
+  timeoutMs?: number,
 ): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number } }> {
-  if (!useThinkingModel()) return api.aiChat(messages);
+  if (!useThinkingModel()) return api.aiChat(messages, undefined, undefined, timeoutMs);
   configCache ??= api.aiConfig();
   const cfg = await configCache.catch(() => null);
-  return api.aiChat(messages, cfg?.thinkingModel || undefined);
+  return api.aiChat(messages, cfg?.thinkingModel || undefined, undefined, timeoutMs);
 }
 
-// ── 1.8.4 流式对话 ────────────────────────────────────────────────
-// 为什么不复用一个 invoke 拿结果：Tauri 的 invoke 是「一请求一响应」，
+/**
+ * 1.9.0：带作品上下文的对话入口（思考模型照旧由前端决定）。
+ *
+ * 和 `aiChatAuto` 的区别只有一点：请求由后端先补「这一章到底有谁、有哪些设定」。
+ * 组包失败（章节不存在等）会直接抛错，**不会**悄悄退化成一个没有上下文的请求。
+ */
+export async function aiChatInProject(
+  projectId: string,
+  docId: string,
+  messages: { role: string; content: string }[],
+  opts?: { text?: string; timeoutMs?: number },
+): Promise<{ content: string; usage: { prompt_tokens?: number; completion_tokens?: number } }> {
+  let model: string | undefined;
+  if (useThinkingModel()) {
+    configCache ??= api.aiConfig();
+    const cfg = await configCache.catch(() => null);
+    model = cfg?.thinkingModel || undefined;
+  }
+  return api.aiChatWithContext(projectId, docId, messages, { ...opts, model });
+}
+
+// ── 1.8.4 流式对话 ────────────────────────────────────────────────// 为什么不复用一个 invoke 拿结果：Tauri 的 invoke 是「一请求一响应」，
 // 中间态全靠 `emit` 事件推。事件名固定成 "ai-stream"，用 payload.id 分流。
 
 export interface AiStreamEvent {

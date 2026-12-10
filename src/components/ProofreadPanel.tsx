@@ -119,10 +119,16 @@ export default function ProofreadPanel({ text, characters, settings, editorRef, 
       aiContext,
     ].join("\n");
     try {
-      const r = await api.aiChat([
-        { role: "system", content: "你是专业的中文小说校对助手，回答用简体中文。" },
-        { role: "user", content: prompt },
-      ]);
+      const r = await api.aiChat(
+        [
+          { role: "system", content: "你是专业的中文小说校对助手，回答用简体中文。" },
+          { role: "user", content: prompt },
+        ],
+        // 1.9.0：校对常整章送检，180s（此前不传 = 不设超时）
+        undefined,
+        undefined,
+        180_000,
+      );
       setAiText(r.content || "（无返回内容）");
     } catch (e) {
       const msg = errText(e);

@@ -3,7 +3,7 @@
 // 1.5.0 A10：范围可选（当前章 / 本卷 / 全书），文案如实说明「只送检开头一段」；
 // 1.5.0 C3：结果可一键复制带走。
 import { useCallback, useEffect, useState } from "react";
-import { aiChatAuto } from "../api/client";
+import { aiChatAuto, aiChatInProject } from "../api/client";
 import { useAiState } from "../api/ai";
 import { errText } from "../errors";
 
@@ -20,6 +20,9 @@ interface Props {
   groups: { id: string; title: string }[];
   /** 当前章所属卷（打开「本卷」时默认选它） */
   currentGroupId?: string | null;
+  /** 1.9.0：当前章页签——有它才走「后端补上下文」的新路由 */
+  projectId?: string;
+  currentDocId?: string | null;
   onClose: () => void;
 }
 
@@ -27,7 +30,9 @@ function scopeLabel(scope: ConsistencyScope): string {
   return scope === "chapter" ? "当前章" : scope === "group" ? "本卷" : "全书";
 }
 
-export default function ConsistencyPanel({ context, loadContext, groups, currentGroupId, onClose }: Props) {
+export default function ConsistencyPanel({
+  context, loadContext, groups, currentGroupId, projectId, currentDocId, onClose,
+}: Props) {
   const [scope, setScope] = useState<ConsistencyScope>("chapter");
   const [groupId, setGroupId] = useState<string>(
     () => (currentGroupId && groups.some((g) => g.id === currentGroupId) ? currentGroupId : groups[0]?.id ?? ""),
@@ -58,14 +63,21 @@ export default function ConsistencyPanel({ context, loadContext, groups, current
         sliced || "（暂无正文）",
         context.trim() ? `【其它上下文】\n${context}` : "",
       ].filter(Boolean);
-      const r = await aiChatAuto([
+      const messages = [
         { role: "system", content: "你是「故事编织者」的一致性检查助手，用简体中文回答。" },
         {
           role: "user",
           content: `请检查下面作品内容的一致性（人名、设定、时间线、前后矛盾），列出发现的问题，没问题的部分写「无」。\n\n${parts.join("\n")}`,
         },
-      ]);
-      setText(r.content || "（无返回内容）");
+      ];
+      // 1.9.0：检查「当前章」时由后端补这一章的角色/设定/章纲（本卷/全书仍走老路子，
+      // 那时上下文不是「一章」的，硬套会给出错位的资料）
+      const r =
+        scope === "chapter" && projectId && currentDocId
+          ? await aiChatInProject(projectId, currentDocId, messages, { timeoutMs: 180_000 })
+          : await aiChatAuto(messages, 180_000);
+      const note = truncated ? `（本次只送检前 ${CONSISTENCY_LIMIT} 字，结论仅覆盖这一段）\n\n` : "";
+      setText(note + (r.content || "（无返回内容）"));
     } catch (e) {
       setText(`检查失败：${errText(e)}`);
     } finally {

@@ -60,10 +60,14 @@ export default function ExtractPanel({ projectId, groups, documents, currentDocI
       const prompt = tab === "outline"
         ? `请从下面内容中提取该章的章纲，每行一条，一句话概括本章核心（不要编号）。\n\n${context}`
         : `请从下面内容中提取出场角色的小传。每个角色一段：第一行写「姓名」，之后写身份、性格、动机。\n\n${context}`;
-      const r = await aiChatAuto([
-        { role: "system", content: "你是「故事编织者」的 AI 写作助手，回答用简体中文。" },
-        { role: "user", content: prompt },
-      ]);
+      const r = await aiChatAuto(
+        [
+          { role: "system", content: "你是「故事编织者」的 AI 写作助手，回答用简体中文。" },
+          { role: "user", content: prompt },
+        ],
+        // 1.9.0：可能一次送多章，给 180s
+        180_000,
+      );
       setResult(r.content || "（无返回内容）");
     } catch (e) {
       setMsg(`提取失败：${errText(e)}`);

@@ -98,10 +98,16 @@ export default function NamingPanel({ onAdopt }: Props = {}) {
       `请为我的作品生成 ${count} 个${label}，每个名字一行，不要编号、不要解释。` +
       (spec ? `\n风格与规格要求：${spec}` : "");
     try {
-      const r = await api.aiChat([
-        { role: "system", content: "你是起名助手，回答用简体中文，只输出名字列表。" },
-        { role: "user", content: userPrompt },
-      ]);
+      const r = await api.aiChat(
+        [
+          { role: "system", content: "你是起名助手，回答用简体中文，只输出名字列表。" },
+          { role: "user", content: userPrompt },
+        ],
+        // 1.9.0：起名是短请求，120s 兜底即可（此前不传 = 不设超时）
+        undefined,
+        undefined,
+        120_000,
+      );
       const names = (r.content || "")
         .split("\n")
         .map((s) => s.replace(/^[\d\.\、\s]+/, "").trim())

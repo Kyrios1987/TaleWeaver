@@ -268,6 +268,14 @@ impl Service {
                         .collect::<Vec<_>>(),
                 }))
             }
+            ("POST", [id, "documents", doc, "ai-chat"]) => {
+                let project = Project::open(projects, id)?;
+                let live = body["text"].as_str();
+                let payload = contextual_chat_payload(
+                    &project, doc, live, body, self.ai_handle().context_options(),
+                )?;
+                self.ai.chat(&payload).map_err(Error::Ai)
+            }
             ("POST", [id, "preview"]) => {
                 let project = Project::open(projects, id)?;
                 let granularity = body["granularity"].as_str().unwrap_or("chapter");
@@ -464,8 +472,43 @@ impl Service {
     }
 }
 
-fn backup_path(body: &Value) -> Result<&Path> {
-    body["path"].as_str().map(str::trim).filter(|path| !path.is_empty())
+/// 1.9.0：给「带上下文的 AI 请求」拼 payload。
+///
+/// 为什么不改 `ai.chat()` 的签名：那会牵动五个既有调用点（提取章纲 / 校对 / 起名 /
+/// 一致性检查 / 正文），本质是契约变更。这里做成加法——组包后把资料塞进 messages，
+/// 再走同一条 `chat()`。
+///
+/// 抽成纯函数是因为路由那一层会真发网络请求，没法单测；拼装可以。
+pub fn contextual_chat_payload(
+    project: &Project,
+    doc: &str,
+    live: Option<&str>,
+    body: &Value,
+    opts: crate::ai_context::Options,
+) -> Result<Value> {
+    let mut messages = body["messages"].as_array().cloned().unwrap_or_default();
+    if messages.is_empty() {
+        return Err(Error::Invalid("messages 不能为空"));
+    }
+    let packet = crate::ai_context::for_document(project, doc, live, &opts)?;
+    let block = format!("【本作品资料（自动组装，回答时以此为准）】\n{}", packet.render());
+    // 首条是 system 就接在它后面，否则新插一条：都不覆盖调用方自己写的指令
+    match messages[0]["role"].as_str() {
+        Some("system") => {
+            let old = messages[0]["content"].as_str().unwrap_or_default().to_owned();
+            messages[0]["content"] = json!(format!("{old}\n\n{block}"));
+        }
+        _ => messages.insert(0, json!({ "role": "system", "content": block })),
+    }
+    let mut payload = body.clone();
+    if let Some(map) = payload.as_object_mut() {
+        // text 只用于「编辑器里还没落盘的最新稿」，不是上游要的参数
+        map.remove("text");
+        map.insert("messages".into(), Value::Array(messages));
+    }
+    Ok(payload)
+}
+fn backup_path(body: &Value) -> Result<&Path> {    body["path"].as_str().map(str::trim).filter(|path| !path.is_empty())
         .map(Path::new).ok_or(Error::Invalid("请输入文件夹路径"))
 }
 
@@ -733,6 +776,40 @@ mod tests {
         assert!(!text.contains("他吹熄了灯"), "上一章开头几段不该进来：{text}");
         assert_eq!(packet["stats"]["charactersHit"], 1);
         assert!(packet["stats"]["settingsHit"].as_u64().unwrap() >= 1);
+
+        // 1.9.0：带上下文的 AI 请求（加法路由）—— 资料要真的进了 messages
+        let opts = service.ai_handle().context_options();
+        let payload = contextual_chat_payload(
+            &project, &second, Some("沈砚摸到塔基水道口，那道旧锁还挂着。"),
+            &json!({ "messages": [{ "role": "user", "content": "这一章谁出场？" }], "text": "x" }),
+            opts.clone(),
+        )
+        .expect("组包失败");
+        let head = payload["messages"][0]["content"].as_str().expect("首条要有内容");
+        assert_eq!(payload["messages"][0]["role"], "system", "资料要作为 system 注入：{payload}");
+        assert!(head.contains("背景：旧船坞守夜人"), "角色表格字段要进 messages：{head}");
+        assert!(head.contains("塔基水道"), "命中设定要进 messages：{head}");
+        assert!(!head.contains("顾雪"), "没出场的角色不该进 messages：{head}");
+        assert!(payload.get("text").is_none(), "text 只给组包用，不该发给上游：{payload}");
+        assert_eq!(payload["messages"][1]["content"], "这一章谁出场？", "调用方的原话不能被动");
+
+        // 首条已是 system：接在它后面，不新插一条，也不覆盖调用方的指令
+        let merged = contextual_chat_payload(
+            &project, &second, None,
+            &json!({ "messages": [
+                { "role": "system", "content": "你是校对助手。" },
+                { "role": "user", "content": "查错" }
+            ] }),
+            opts.clone(),
+        )
+        .expect("组包失败");
+        assert_eq!(merged["messages"].as_array().unwrap().len(), 2, "不该多塞一条 system");
+        let sys = merged["messages"][0]["content"].as_str().unwrap();
+        assert!(sys.starts_with("你是校对助手。"), "原有 system 要保留在最前：{sys}");
+        assert!(sys.contains("【本作品资料"), "资料要接在原有 system 之后：{sys}");
+
+        // 空 messages 直接拒，别发出一个没有问题的请求
+        assert!(contextual_chat_payload(&project, &second, None, &json!({ "messages": [] }), opts).is_err());
     }
 
     /// 「导出后在资源管理器里定位」这句只差一个参数，但错法很隐蔽：
